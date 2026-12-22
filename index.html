@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Market-board | 跨资产市场看板</title>
+  <style>
+    :root {
+      --bg: #0b0f19; --card: #131a2a; --card-hover: #182135; --border: #232d42;
+      --text: #e5e7eb; --muted: #8b95a5;
+      --up: #ef4444; --down: #22c55e; --accent: #f59e0b;
+      --blue: #60a5fa; --emerald: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 20px 16px 44px; line-height: 1.5;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    /* 统一顶部导航 */
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 14px; margin-bottom: 22px; border-bottom: 1px solid var(--border);
+    }
+    .nav-left { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+    .brand { font-size: 17px; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: 0.3px; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 12px;
+      border-radius: 7px; border: 1px solid transparent; transition: all 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--card); border-color: var(--border); }
+    .nav-links a.active {
+      color: var(--accent); background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35); font-weight: 600;
+    }
+    .scheme-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 11px; border-radius: 7px; font-size: 12px; cursor: pointer;
+    }
+    .scheme-btn:hover { color: var(--text); border-color: #334155; }
+
+    /* Hero 标题 */
+    .hero {
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 18px;
+    }
+    h1 { font-size: 24px; font-weight: 700; letter-spacing: 0.2px; }
+    .subtitle { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+    .status-pill {
+      font-size: 12px; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      white-space: nowrap;
+    }
+    .status-pill.ok { color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
+    .status-pill.warn { color: var(--accent); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08); }
+    .status-pill.err { color: #f87171; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); }
+
+    /* 本地直接双击 file:// 提示 */
+    .file-warn {
+      display: none; font-size: 12.5px; color: #fde68a;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 9px; padding: 10px 14px; margin-bottom: 18px;
+    }
+
+    /* 顶部跨资产快照条 */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 15px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .kpi-src { font-size: 11px; color: #64748b; }
+    .kpi-val {
+      font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: #cbd5e1; }
+
+    /* 三大板块入口卡片 */
+    .modules-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    a.module-card {
+      display: flex; flex-direction: column; text-decoration: none; color: inherit;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; transition: border-color 0.18s, background 0.18s, transform 0.18s;
+      min-height: 310px;
+    }
+    a.module-card:hover {
+      background: var(--card-hover); border-color: #3b4b6b; transform: translateY(-2px);
+    }
+    .module-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .module-kicker { font-size: 11px; color: var(--blue); font-weight: 600; letter-spacing: 0.4px; }
+    .module-title { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .badge {
+      font-size: 11.5px; padding: 2px 9px; border-radius: 999px; font-weight: 600;
+      border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    }
+    .stance-bullish { color: var(--emerald); background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.35); }
+    .stance-neutral { color: var(--blue); background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.35); }
+    .stance-cautious { color: var(--accent); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); }
+
+    .module-body { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .headline-mini { font-size: 14px; font-weight: 600; color: var(--text); }
+    .summary-clamp {
+      font-size: 12.5px; color: #94a3b8;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .mini-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .mini-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .mini-stat {
+      background: rgba(11, 15, 25, 0.55); border: 1px solid rgba(35, 45, 66, 0.9);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .mini-stat-label { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-stat-val { font-size: 14.5px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .mini-stat-sub { font-size: 11px; margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+    .mini-list { display: flex; flex-direction: column; gap: 6px; }
+    .mini-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12.5px; padding: 6px 8px; border-radius: 7px;
+      background: rgba(11, 15, 25, 0.42); font-variant-numeric: tabular-nums;
+    }
+    .mini-row-left { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .mini-row-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-row-code { font-size: 11px; color: #64748b; white-space: nowrap; }
+    .mini-row-right { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+
+    .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+    .accent { color: var(--accent); } .emerald { color: var(--emerald); } .blue { color: var(--blue); }
+
+    .card-error {
+      font-size: 12.5px; color: #f87171; background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 10px 12px;
+    }
+    .card-loading { font-size: 13px; color: var(--muted); padding: 12px 0; }
+
+    .module-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+    .enter-link { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+    footer {
+      margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-size: 12px; color: #64748b;
+    }
+    footer a { color: var(--muted); text-decoration: none; margin-left: 10px; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 520px) {
+      .mini-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <div class="nav-left">
+        <a class="brand" href="/">Market<span>-board</span></a>
+        <div class="nav-links">
+          <a href="/" class="active">总览首页</a>
+          <a href="/00-macro/">宏观看点</a>
+          <a href="/01-a-dividend/">A股红利</a>
+          <a href="/02-us-tech/">美股科技</a>
+        </div>
+      </div>
+      <button type="button" class="scheme-btn" id="schemeToggle">配色：红涨绿跌</button>
+    </nav>
+
+    <div class="file-warn" id="fileWarn">
+      检测到当前是通过本地文件（file://）直接打开，浏览器会拦截 JSON 读取。请改用启动脚本运行 <code>python -m http.server 8000</code> 后访问 <code>http://127.0.0.1:8000</code>。
+    </div>
+
+    <header class="hero">
+      <div>
+        <h1>跨资产市场看板</h1>
+        <div class="subtitle">宏观利率锚 · A股红利底仓 · 美股科技弹性（静态 JSON 驱动）</div>
+      </div>
+      <div class="status-pill" id="syncStatus">正在加载模块数据...</div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label"><span>A股红利股债利差</span><span class="kpi-src">01-红利</span></div>
+        <div class="kpi-val emerald" id="kpiSpread">--</div>
+        <div class="kpi-sub" id="kpiSpreadSub">平均股息率 -- · 中债10Y --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>美债 10Y 收益率</span><span class="kpi-src">00-宏观</span></div>
+        <div class="kpi-val blue" id="kpiUs10y">--</div>
+        <div class="kpi-sub" id="kpiUs10ySub">中美 10Y 利差 --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>VIX 恐慌指数</span><span class="kpi-src" id="kpiVixSrc">00-宏观</span></div>
+        <div class="kpi-val" id="kpiVix">--</div>
+        <div class="kpi-sub" id="kpiVixSub">等待数据...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>纳指 100 ETF (QQQ)</span><span class="kpi-src">02-美股</span></div>
+        <div class="kpi-val" id="kpiQqq">--</div>
+        <div class="kpi-sub" id="kpiQqqSub">等待数据...</div>
+      </div>
+    </section>
+
+    <div class="section-title">板块入口</div>
+    <section class="modules-grid">
+      <!-- 00 宏观看点 -->
+      <a class="module-card" href="/00-macro/">
+        <div class="module-head">
+          <div>
+            <div class="module-kicker">00 · MACRO</div>
+            <div class="module-title">宏观看点</div>
+          </div>
+          <span class="badge" id="macroBadge">加载中</span>
+        </div>
+        <div class="module-body" id="macroBody">
+          <div class="card-loading">正在读取 /data/00-macro.json ...</div>
+        </div>
+        <div class="module-foot">
+          <span id="macroUpdated">更新：--</span>
+          <span class="enter-link">进入看板 →</span>
+        </div>
+      </a>
+
+      <!-- 01 A股红利 -->
+      <a class="module-card" href="/01-a-dividend/">
+        <div class="module-head">
+          <div>
+            <div class="module-kicker">01 · A-DIVIDEND</div>
+            <div class="module-title">A股红利</div>
+          </div>
+          <span class="badge" id="divBadge">加载中</span>
+        </div>
+        <div class="module-body" id="divBody">
+          <div class="card-loading">正在读取 /data/01-china-a-shares-dividend.json ...</div>
+        </div>
+        <div class="module-foot">
+          <span id="divUpdated">更新：--</span>
+          <span class="enter-link">进入看板 →</span>
+        </div>
+      </a>
+
+      <!-- 02 美股科技 -->
+      <a class="module-card" href="/02-us-tech/">
+        <div class="module-head">
+          <div>
+            <div class="module-kicker">02 · US-TECH</div>
+            <div class="module-title">美股科技</div>
+          </div>
+          <span class="badge" id="techBadge">加载中</span>
+        </div>
+        <div class="module-body" id="techBody">
+          <div class="card-loading">正在读取 /data/02-us-tech.json ...</div>
+        </div>
+        <div class="module-foot">
+          <span id="techUpdated">更新：--</span>
+          <span class="enter-link">进入看板 →</span>
+        </div>
+      </a>
+    </section>
+
+    <footer>
+      <span>数据来源：本地脚本导出至 <code>/data/*.json</code>，推送 GitHub 后自动发布</span>
+      <div>
+        <a href="/data/00-macro.json">00-macro.json</a>
+        <a href="/data/01-china-a-shares-dividend.json">01-dividend.json</a>
+        <a href="/data/02-us-tech.json">02-us-tech.json</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const URLS = {
+      macro: '/data/00-macro.json',
+      dividend: '/data/01-china-a-shares-dividend.json',
+      usTech: '/data/02-us-tech.json'
+    };
+
+    let colorScheme = 'cn';
+
+    function isNum(v) {
+      return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function chgCls(v) {
+      if (!isNum(v)) return 'flat';
+      const n = Number(v);
+      return n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
+    }
+
+    function fmtSignedPct(v, digits = 2) {
+      if (!isNum(v)) return '--';
+      const n = Number(v);
+      return `${n > 0 ? '+' : ''}${n.toFixed(digits)}%`;
+    }
+
+    function fmtChg(chg, unit) {
+      if (!isNum(chg)) return '';
+      const n = Number(chg);
+      const sign = n > 0 ? '+' : '';
+      const digits = (unit === 'bp' && Number.isInteger(n)) ? 0 : 2;
+      const suffix = unit === '%' ? '%' : (unit ? ' ' + unit : '');
+      return `${sign}${n.toFixed(digits)}${suffix}`;
+    }
+
+    function currencySym(cur) {
+      if (cur === 'USD') return '$';
+      if (cur === 'HKD') return 'HK$';
+      if (cur === 'CNY') return '¥';
+      return cur ? cur + ' ' : '$';
+    }
+
+    function fmtCap(valB, sym) {
+      if (!isNum(valB)) return '--';
+      const n = Number(valB);
+      if (n >= 1000) return `${sym}${(n / 1000).toFixed(2)}T`;
+      return `${sym}${n.toFixed(1)}B`;
+    }
+
+    function stanceClass(stance) {
+      if (stance === 'bullish') return 'stance-bullish';
+      if (stance === 'cautious') return 'stance-cautious';
+      return 'stance-neutral';
+    }
+
+    function applyColorScheme(scheme) {
+      colorScheme = scheme;
+      const root = document.documentElement.style;
+      if (scheme === 'us') {
+        root.setProperty('--up', '#22c55e');
+        root.setProperty('--down', '#ef4444');
+        document.getElementById('schemeToggle').textContent = '配色：绿涨红跌';
+      } else {
+        root.setProperty('--up', '#ef4444');
+        root.setProperty('--down', '#22c55e');
+        document.getElementById('schemeToggle').textContent = '配色：红涨绿跌';
+      }
+      try { localStorage.setItem('mb_color_scheme', scheme); } catch (_) {}
+    }
+
+    async function fetchJson(url) {
+      const res = await fetch(`${url}?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function renderErrorCard(bodyId, badgeId, updatedId, url, err) {
+      const badge = document.getElementById(badgeId);
+      badge.textContent = '加载异常';
+      badge.className = 'badge stance-cautious';
+      document.getElementById(bodyId).innerHTML =
+        `<div class="card-error">未能读取 ${esc(url)}（${esc(err.message)}）</div>`;
+      document.getElementById(updatedId).textContent = '更新：读取失败';
+    }
+
+    function renderMacro(data) {
+      const h = data.headline || {};
+      const badge = document.getElementById('macroBadge');
+      badge.textContent = h.stance_label || '宏观跟踪';
+      badge.className = `badge ${stanceClass(h.stance)}`;
+
+      const indicators = Array.isArray(data.indicators) ? data.indicators : [];
+      const map = new Map(indicators.map(m => [m.id, m]));
+
+      const us10y = map.get('US10Y');
+      const cn10y = map.get('CN10Y');
+      const spread = map.get('CN_US_10Y_SPREAD');
+      const vix = map.get('VIX');
+
+      if (us10y) {
+        document.getElementById('kpiUs10y').textContent = us10y.display_value ?? (isNum(us10y.value) ? us10y.value + '%' : '--');
+        document.getElementById('kpiUs10ySub').textContent =
+          `中美 10Y 利差 ${spread && spread.display_value ? spread.display_value : '--'}`;
+      }
+      if (vix) {
+        document.getElementById('kpiVixSrc').textContent = '00-宏观';
+        document.getElementById('kpiVix').textContent = vix.display_value ?? (isNum(vix.value) ? Number(vix.value).toFixed(2) : '--');
+        const subEl = document.getElementById('kpiVixSub');
+        const vixChg = fmtChg(vix.chg, vix.chg_unit);
+        subEl.innerHTML = `${vixChg ? `<span class="${chgCls(vix.chg)}">${esc(vixChg)}</span> · ` : ''}${esc(vix.signal || '波动率跟踪')}`;
+      }
+
+      const pickIds = ['US10Y', 'CN10Y', 'DXY', 'XAUUSD'];
+      let tiles = pickIds.map(id => map.get(id)).filter(Boolean);
+      if (tiles.length < 4) {
+        const used = new Set(tiles.map(t => t.id));
+        for (const item of indicators) {
+          if (!used.has(item.id)) {
+            tiles.push(item);
+            if (tiles.length >= 4) break;
+          }
+        }
+      }
+
+      const tilesHtml = tiles.map(m => {
+        const chgText = fmtChg(m.chg, m.chg_unit);
+        return `
+          <div class="mini-stat">
+            <div class="mini-stat-label">${esc(m.name)}</div>
+            <div class="mini-stat-val">${esc(m.display_value ?? (isNum(m.value) ? m.value : '--'))}</div>
+            ${chgText ? `<div class="mini-stat-sub ${chgCls(m.chg)}">${esc(chgText)}</div>` : `<div class="mini-stat-sub flat">${esc(m.signal || m.group || '')}</div>`}
+          </div>`;
+      }).join('');
+
+      const events = Array.isArray(data.events) ? data.events : [];
+      const pendingCount = events.filter(e => e.status && e.status !== '已公布').length;
+      const viewsCount = Array.isArray(data.viewpoints) ? data.viewpoints.length : 0;
+
+      document.getElementById('macroBody').innerHTML = `
+        <div>
+          <div class="headline-mini">${esc(h.title || '宏观观察总览')}</div>
+          ${h.summary ? `<div class="summary-clamp" style="margin-top:4px">${esc(h.summary)}</div>` : ''}
+        </div>
+        <div class="mini-grid">${tilesHtml}</div>
+        <div class="mini-row">
+          <span class="flat">观点卡片 ${viewsCount} 条</span>
+          <span class="flat">待关注事件 ${pendingCount} 项</span>
+        </div>`;
+
+      document.getElementById('macroUpdated').textContent = `更新：${data.updated_at || '--'}`;
+      return Boolean(vix);
+    }
+
+    function renderDividend(data) {
+      const stocks = Array.isArray(data.stocks) ? data.stocks : [];
+      const validYields = stocks.map(s => s.div_yield).filter(isNum).map(Number);
+      const avg = validYields.length ? validYields.reduce((a, b) => a + b, 0) / validYields.length : null;
+      const bond = isNum(data.bond_10y) ? Number(data.bond_10y) : null;
+      const spread = (avg !== null && bond !== null) ? (avg - bond) : null;
+
+      document.getElementById('kpiSpread').textContent =
+        spread !== null ? `${spread > 0 ? '+' : ''}${spread.toFixed(2)}%` : '--';
+      document.getElementById('kpiSpreadSub').textContent =
+        `平均股息率 ${avg !== null ? avg.toFixed(2) + '%' : '--'} · 中债10Y ${bond !== null ? bond.toFixed(2) + '%' : '--'}`;
+
+      const badge = document.getElementById('divBadge');
+      badge.textContent = `${stocks.length} 只标的`;
+      badge.className = 'badge stance-bullish';
+
+      const top3 = [...stocks]
+        .sort((a, b) => (isNum(b.div_yield) ? Number(b.div_yield) : -Infinity) - (isNum(a.div_yield) ? Number(a.div_yield) : -Infinity))
+        .slice(0, 3);
+
+      const rowsHtml = top3.map((s, idx) => {
+        const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : '🥉');
+        return `
+          <div class="mini-row">
+            <div class="mini-row-left">
+              <span>${medal}</span>
+              <span class="mini-row-name">${esc(s.name)}</span>
+              <span class="mini-row-code">${esc(s.code)}</span>
+            </div>
+            <div class="mini-row-right">
+              <span class="accent" style="font-weight:700">${isNum(s.div_yield) ? Number(s.div_yield).toFixed(2) + '%' : '--'}</span>
+              <span class="${chgCls(s.chg_pct)}">${fmtSignedPct(s.chg_pct)}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('divBody').innerHTML = `
+        <div class="mini-grid">
+          <div class="mini-stat">
+            <div class="mini-stat-label">样本平均股息率</div>
+            <div class="mini-stat-val accent">${avg !== null ? avg.toFixed(2) + '%' : '--'}</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">平均股债利差</div>
+            <div class="mini-stat-val emerald">${spread !== null ? `${spread > 0 ? '+' : ''}${spread.toFixed(2)}%` : '--'}</div>
+          </div>
+        </div>
+        <div class="mini-stat-label" style="margin-bottom:-6px">股息率 Top 3</div>
+        <div class="mini-list">${rowsHtml || '<div class="flat" style="font-size:12px">暂无标的</div>'}</div>`;
+
+      document.getElementById('divUpdated').textContent = `更新：${data.updated_at || '--'}`;
+    }
+
+    function renderUsTech(data, macroHasVix) {
+      const sym = currencySym(data.currency || 'USD');
+      const benchmarks = Array.isArray(data.benchmarks) ? data.benchmarks : [];
+      const bMap = new Map(benchmarks.map(b => [b.code, b]));
+      const stocks = Array.isArray(data.stocks) ? data.stocks : [];
+
+      const qqq = bMap.get('QQQ');
+      if (qqq) {
+        document.getElementById('kpiQqq').textContent = isNum(qqq.price) ? `${sym}${Number(qqq.price).toFixed(2)}` : '--';
+        document.getElementById('kpiQqqSub').innerHTML =
+          `<span class="${chgCls(qqq.chg_pct)}">${fmtSignedPct(qqq.chg_pct)}</span> · ${esc(data.market_status || '收盘快照')}`;
+      }
+
+      if (!macroHasVix) {
+        const vix = bMap.get('VIX');
+        if (vix) {
+          document.getElementById('kpiVixSrc').textContent = '02-美股';
+          document.getElementById('kpiVix').textContent = isNum(vix.price) ? Number(vix.price).toFixed(2) : '--';
+          document.getElementById('kpiVixSub').innerHTML =
+            `<span class="${chgCls(vix.chg_pct)}">${fmtSignedPct(vix.chg_pct)}</span> · 波动率跟踪`;
+        }
+      }
+
+      const badge = document.getElementById('techBadge');
+      badge.textContent = `${stocks.length} 只标的`;
+      badge.className = 'badge stance-neutral';
+
+      const benchTiles = ['QQQ', 'IXIC', 'SOX']
+        .map(code => bMap.get(code))
+        .filter(Boolean)
+        .map(b => `
+          <div class="mini-stat">
+            <div class="mini-stat-label">${esc(b.name)}</div>
+            <div class="mini-stat-val">${isNum(b.price) ? Number(b.price).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '--'}</div>
+            <div class="mini-stat-sub ${chgCls(b.chg_pct)}">${fmtSignedPct(b.chg_pct)}</div>
+          </div>`).join('');
+
+      const leaders = [...stocks]
+        .filter(s => s.code !== 'QQQ')
+        .sort((a, b) => (isNum(b.market_cap_b) ? Number(b.market_cap_b) : -Infinity) - (isNum(a.market_cap_b) ? Number(a.market_cap_b) : -Infinity))
+        .slice(0, 3);
+
+      const rowsHtml = leaders.map(s => `
+        <div class="mini-row">
+          <div class="mini-row-left">
+            <span class="mini-row-name">${esc(s.name)}</span>
+            <span class="mini-row-code">${esc(s.code)} · ${fmtCap(s.market_cap_b, sym)}</span>
+          </div>
+          <div class="mini-row-right">
+            <span class="${chgCls(s.chg_pct)}">${fmtSignedPct(s.chg_pct)}</span>
+            <span class="flat" title="52周回撤">${isNum(s.drawdown_52w_pct) ? Number(s.drawdown_52w_pct).toFixed(1) + '%' : '--'}</span>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('techBody').innerHTML = `
+        ${benchTiles ? `<div class="mini-grid cols-3">${benchTiles}</div>` : ''}
+        <div class="mini-stat-label" style="margin-bottom:-6px">市值前三龙头（涨跌 / 52周回撤）</div>
+        <div class="mini-list">${rowsHtml || '<div class="flat" style="font-size:12px">暂无标的</div>'}</div>`;
+
+      document.getElementById('techUpdated').textContent = `更新：${data.updated_at || '--'}`;
+    }
+
+    async function init() {
+      if (window.location.protocol === 'file:') {
+        document.getElementById('fileWarn').style.display = 'block';
+      }
+
+      const [macroRes, divRes, techRes] = await Promise.allSettled([
+        fetchJson(URLS.macro),
+        fetchJson(URLS.dividend),
+        fetchJson(URLS.usTech)
+      ]);
+
+      let okCount = 0;
+      let macroHasVix = false;
+
+      if (macroRes.status === 'fulfilled') {
+        macroHasVix = renderMacro(macroRes.value);
+        okCount++;
+      } else {
+        renderErrorCard('macroBody', 'macroBadge', 'macroUpdated', URLS.macro, macroRes.reason);
+      }
+
+      if (divRes.status === 'fulfilled') {
+        renderDividend(divRes.value);
+        okCount++;
+      } else {
+        renderErrorCard('divBody', 'divBadge', 'divUpdated', URLS.dividend, divRes.reason);
+      }
+
+      if (techRes.status === 'fulfilled') {
+        renderUsTech(techRes.value, macroHasVix);
+        okCount++;
+      } else {
+        renderErrorCard('techBody', 'techBadge', 'techUpdated', URLS.usTech, techRes.reason);
+      }
+
+      const pill = document.getElementById('syncStatus');
+      if (okCount === 3) {
+        pill.textContent = '3/3 个板块数据已就绪';
+        pill.className = 'status-pill ok';
+      } else if (okCount > 0) {
+        pill.textContent = `${okCount}/3 个板块已加载（部分异常）`;
+        pill.className = 'status-pill warn';
+      } else {
+        pill.textContent = '0/3 个板块加载失败';
+        pill.className = 'status-pill err';
+      }
+    }
+
+    try {
+      const saved = localStorage.getItem('mb_color_scheme');
+      if (saved === 'us' || saved === 'cn') applyColorScheme(saved);
+    } catch (_) {}
+
+    document.getElementById('schemeToggle').addEventListener('click', () => {
+      applyColorScheme(colorScheme === 'cn' ? 'us' : 'cn');
+    });
+
+    init();
+  </script>
+</body>
+</html>

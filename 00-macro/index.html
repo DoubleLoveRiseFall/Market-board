@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>宏观看点 | Market-board</title>
+  <style>
+    :root {
+      --bg: #0b0f19; --card: #131a2a; --card-hover: #182135; --border: #232d42;
+      --text: #e5e7eb; --muted: #8b95a5;
+      --up: #ef4444; --down: #22c55e; --accent: #f59e0b;
+      --blue: #60a5fa; --emerald: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 20px 16px 40px; line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    /* 统一顶部导航 */
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 16px; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: 0.3px; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 12px;
+      border-radius: 7px; border: 1px solid transparent; transition: all 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--card); border-color: var(--border); }
+    .nav-links a.active { color: var(--accent); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); font-weight: 600; }
+
+    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    h1 { font-size: 22px; font-weight: 700; }
+    .meta { font-size: 13px; color: var(--muted); }
+    .meta.error { color: #f87171; }
+
+    .note-bar {
+      font-size: 12px; color: var(--muted); background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; margin-bottom: 18px;
+    }
+
+    /* 总览观点 */
+    .headline {
+      background: linear-gradient(135deg, #131a2a 0%, #172036 100%);
+      border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 10px; padding: 18px 20px; margin-bottom: 24px;
+    }
+    .headline-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+    .headline-title { font-size: 18px; font-weight: 700; }
+    .headline-summary { font-size: 14px; color: #cbd5e1; }
+
+    .badge {
+      font-size: 12px; padding: 2px 9px; border-radius: 999px; font-weight: 600;
+      display: inline-block; border: 1px solid transparent; white-space: nowrap;
+    }
+    .stance-bullish { color: var(--emerald); background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.35); }
+    .stance-neutral { color: var(--blue); background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.35); }
+    .stance-cautious { color: var(--accent); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); }
+
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; margin: 26px 0 12px;
+    }
+    .section-title { font-size: 16px; font-weight: 700; }
+
+    /* 分组筛选 */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 5px 11px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+    .filter-btn:hover { color: var(--text); }
+    .filter-btn.active { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+    /* 宏观指标卡片 */
+    .indicators-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px;
+    }
+    .metric-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 15px; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .metric-card.highlight {
+      border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+    }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .metric-name { font-size: 13px; color: #cbd5e1; font-weight: 600; }
+    .tag { font-size: 11px; background: #1e293b; color: #94a3b8; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+    .metric-val-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .metric-val { font-size: 22px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .metric-chg { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+    .metric-signal { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .metric-date { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    /* 观点卡片 */
+    .views-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px;
+    }
+    .view-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .view-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .view-region { font-size: 11px; color: var(--blue); font-weight: 600; margin-bottom: 2px; }
+    .view-topic { font-size: 15px; font-weight: 700; }
+    .view-summary { font-size: 13px; color: #cbd5e1; flex: 1; }
+    .view-metrics { display: flex; flex-wrap: wrap; gap: 6px; }
+    .metric-chip {
+      font-size: 11px; background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+      padding: 3px 8px; border-radius: 5px; cursor: pointer; font-family: inherit;
+    }
+    .metric-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .sample-tag { font-size: 11px; color: #fbbf24; opacity: 0.85; }
+
+    /* 日程表格 */
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    td.event-col { white-space: normal; min-width: 220px; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    .impact-high { color: #f87171; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.3); }
+    .impact-medium { color: #fbbf24; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); }
+    .impact-low { color: #94a3b8; background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.25); }
+    .empty { color: var(--muted); font-size: 13px; padding: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <a class="brand" href="/">Market<span>-board</span></a>
+      <div class="nav-links">
+        <a href="/">总览首页</a>
+        <a href="/00-macro/" class="active">宏观看点</a>
+        <a href="/01-a-dividend/">A股红利</a>
+        <a href="/02-us-tech/">美股科技</a>
+      </div>
+    </nav>
+
+    <header>
+      <div>
+        <h1>宏观看点</h1>
+        <div class="meta">利率、汇率、波动率与跨资产核心观察（涨跌色沿用全站红涨绿跌）</div>
+      </div>
+      <div class="meta" id="updatedAt">数据加载中...</div>
+    </header>
+
+    <div class="note-bar" id="noteBar" style="display:none"></div>
+
+    <section class="headline" id="headlineBox">
+      <div class="headline-top">
+        <div class="headline-title" id="headlineTitle">加载中...</div>
+        <span class="badge stance-neutral" id="headlineStance">--</span>
+      </div>
+      <div class="headline-summary" id="headlineSummary"></div>
+    </section>
+
+    <div class="section-head">
+      <div class="section-title">关键宏观指标</div>
+      <div class="filter-bar" id="groupFilter"></div>
+    </div>
+    <div class="indicators-grid" id="indicatorsGrid"></div>
+
+    <div class="section-head">
+      <div class="section-title">核心观点跟踪</div>
+    </div>
+    <div class="views-grid" id="viewsGrid"></div>
+
+    <div class="section-head">
+      <div class="section-title">宏观事件日程</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>地区</th>
+            <th>事件</th>
+            <th>状态</th>
+            <th>影响</th>
+          </tr>
+        </thead>
+        <tbody id="eventsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const DATA_URL = '/data/00-macro.json';
+    let allIndicators = [];
+    let activeGroup = '全部';
+
+    function isNum(v) {
+      return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function stanceClass(stance) {
+      if (stance === 'bullish') return 'stance-bullish';
+      if (stance === 'cautious') return 'stance-cautious';
+      return 'stance-neutral';
+    }
+
+    function impactInfo(impact) {
+      if (impact === 'high') return { cls: 'impact-high', label: '高' };
+      if (impact === 'medium') return { cls: 'impact-medium', label: '中' };
+      return { cls: 'impact-low', label: '低' };
+    }
+
+    function fmtChg(chg, unit) {
+      if (!isNum(chg)) return '';
+      const n = Number(chg);
+      const sign = n > 0 ? '+' : '';
+      const digits = (unit === 'bp' && Number.isInteger(n)) ? 0 : 2;
+      const suffix = unit === '%' ? '%' : (unit ? ' ' + unit : '');
+      return `${sign}${n.toFixed(digits)}${suffix}`;
+    }
+
+    function renderGroupFilter() {
+      const groups = ['全部', ...new Set(allIndicators.map(x => x.group).filter(Boolean))];
+      const bar = document.getElementById('groupFilter');
+      bar.innerHTML = groups.map(g =>
+        `<button type="button" class="filter-btn ${g === activeGroup ? 'active' : ''}" data-group="${esc(g)}">${esc(g)}</button>`
+      ).join('');
+      bar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeGroup = btn.dataset.group;
+          renderGroupFilter();
+          renderIndicators();
+        });
+      });
+    }
+
+    function renderIndicators() {
+      const grid = document.getElementById('indicatorsGrid');
+      const list = activeGroup === '全部'
+        ? allIndicators
+        : allIndicators.filter(x => x.group === activeGroup);
+
+      if (!list.length) {
+        grid.innerHTML = '<div class="empty">暂无指标数据</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(m => {
+        const display = m.display_value ?? (isNum(m.value) ? String(m.value) : '--');
+        const chgText = fmtChg(m.chg, m.chg_unit);
+        let chgCls = 'flat';
+        if (isNum(m.chg)) chgCls = Number(m.chg) > 0 ? 'up' : (Number(m.chg) < 0 ? 'down' : 'flat');
+        return `
+          <div class="metric-card" data-metric-id="${esc(m.id)}">
+            <div class="metric-top">
+              <div class="metric-name">${esc(m.name)}</div>
+              ${m.group ? `<span class="tag">${esc(m.group)}</span>` : ''}
+            </div>
+            <div class="metric-val-row">
+              <div class="metric-val">${esc(display)}</div>
+              ${chgText ? `<div class="metric-chg ${chgCls}">${esc(chgText)}</div>` : ''}
+            </div>
+            ${m.signal ? `<div class="metric-signal">${esc(m.signal)}</div>` : ''}
+            <div class="metric-date">口径日期：${esc(m.as_of || '--')}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function focusMetric(metricId) {
+      if (activeGroup !== '全部') {
+        activeGroup = '全部';
+        renderGroupFilter();
+        renderIndicators();
+      }
+      const cards = document.querySelectorAll('.metric-card');
+      for (const card of cards) {
+        if (card.dataset.metricId === metricId) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('highlight');
+          setTimeout(() => card.classList.remove('highlight'), 1800);
+          break;
+        }
+      }
+    }
+
+    function renderViews(viewpoints) {
+      const grid = document.getElementById('viewsGrid');
+      if (!viewpoints.length) {
+        grid.innerHTML = '<div class="empty">暂无观点记录</div>';
+        return;
+      }
+      const metricMap = new Map(allIndicators.map(m => [m.id, m]));
+      grid.innerHTML = viewpoints.map(v => {
+        const chips = (Array.isArray(v.focus_metrics) ? v.focus_metrics : []).map(id => {
+          const item = metricMap.get(id);
+          const valLabel = item && item.display_value ? ` · ${item.display_value}` : '';
+          return `<button type="button" class="metric-chip" data-metric-id="${esc(id)}">${esc(id + valLabel)}</button>`;
+        }).join('');
+        return `
+          <div class="view-card">
+            <div class="view-head">
+              <div>
+                <div class="view-region">${esc(v.region || '全球')} ${v.is_sample ? '<span class="sample-tag">· 样本占位</span>' : ''}</div>
+                <div class="view-topic">${esc(v.topic)}</div>
+              </div>
+              <span class="badge ${stanceClass(v.stance)}">${esc(v.stance_label || '--')}</span>
+            </div>
+            <div class="view-summary">${esc(v.summary)}</div>
+            ${chips ? `<div class="view-metrics">${chips}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.metric-chip').forEach(btn => {
+        btn.addEventListener('click', () => focusMetric(btn.dataset.metricId));
+      });
+    }
+
+    function renderEvents(events) {
+      const tbody = document.getElementById('eventsBody');
+      if (!events.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无事件日程</td></tr>';
+        return;
+      }
+      tbody.innerHTML = events.map(e => {
+        const imp = impactInfo(e.impact);
+        return `
+          <tr>
+            <td>${esc(e.date || '--')}</td>
+            <td><span class="tag">${esc(e.region || '--')}</span></td>
+            <td class="event-col">${esc(e.event)}</td>
+            <td>${esc(e.status || '--')}</td>
+            <td><span class="badge ${imp.cls}">${esc(imp.label)}</span></td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function init() {
+      const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      document.getElementById('updatedAt').textContent =
+        `更新时间：${data.updated_at || '--'}${data.base_date ? '（基准 ' + data.base_date + '）' : ''}`;
+
+      if (data.note) {
+        const noteBar = document.getElementById('noteBar');
+        noteBar.textContent = data.note;
+        noteBar.style.display = 'block';
+      }
+
+      const h = data.headline || {};
+      document.getElementById('headlineTitle').textContent = h.title || '宏观总览';
+      const stEl = document.getElementById('headlineStance');
+      stEl.textContent = h.stance_label || '--';
+      stEl.className = `badge ${stanceClass(h.stance)}`;
+      document.getElementById('headlineSummary').textContent = h.summary || '';
+
+      allIndicators = Array.isArray(data.indicators) ? data.indicators : [];
+      renderGroupFilter();
+      renderIndicators();
+      renderViews(Array.isArray(data.viewpoints) ? data.viewpoints : []);
+      renderEvents(Array.isArray(data.events) ? data.events : []);
+    }
+
+    init().catch(err => {
+      const el = document.getElementById('updatedAt');
+      el.classList.add('error');
+      el.textContent = `加载失败（${err.message}）— 请确认从 Market-board 根目录启动本地服务或已部署到线上`;
+      document.getElementById('headlineTitle').textContent = '数据未加载';
+    });
+  </script>
+</body>
+</html>

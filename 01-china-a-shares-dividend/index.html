@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A股红利股息率排名 | Market-board</title>
+  <style>
+    :root {
+      --bg: #0b0f19; --card: #131a2a; --border: #232d42;
+      --text: #e5e7eb; --muted: #8b95a5;
+      --up: #ef4444; --down: #22c55e; --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 20px 16px 40px; line-height: 1.5;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    /* 统一顶部导航 */
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 16px; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: 0.3px; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 12px;
+      border-radius: 7px; border: 1px solid transparent; transition: all 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--card); border-color: var(--border); }
+    .nav-links a.active { color: var(--accent); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); font-weight: 600; }
+
+    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    h1 { font-size: 22px; font-weight: 700; }
+    .meta { font-size: 13px; color: var(--muted); }
+    .meta.error { color: #f87171; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .card-label { font-size: 12px; color: var(--muted); }
+    .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+    input {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 8px; width: 250px; outline: none; font-size: 14px;
+    }
+    input:focus { border-color: var(--accent); }
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
+    th { color: var(--muted); font-weight: 600; user-select: none; }
+    th[data-key] { cursor: pointer; }
+    th[data-key]:hover, th.sort-active { color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    .code { font-size: 12px; color: var(--muted); display: block; }
+    .tag { font-size: 12px; background: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; }
+    .up { color: var(--up); } .down { color: var(--down); }
+    .yield-high { color: var(--accent); font-weight: 700; }
+    .empty { text-align: center !important; color: var(--muted); padding: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <a class="brand" href="/">Market<span>-board</span></a>
+      <div class="nav-links">
+        <a href="/">总览首页</a>
+        <a href="/00-macro/">宏观看点</a>
+        <a href="/01-a-dividend/" class="active">A股红利</a>
+        <a href="/02-us-tech/">美股科技</a>
+      </div>
+    </nav>
+
+    <header>
+      <div>
+        <h1>A股红利股排名</h1>
+        <div class="meta">按 TTM 股息率追踪核心高股息标的（红涨绿跌）</div>
+      </div>
+      <div class="meta" id="updatedAt">数据加载中...</div>
+    </header>
+
+    <div class="cards">
+      <div class="card"><div class="card-label">样本平均股息率</div><div class="card-val" id="avgYield">--</div></div>
+      <div class="card"><div class="card-label">10年期国债收益率</div><div class="card-val" id="bond10y" style="color:#60a5fa">--</div></div>
+      <div class="card"><div class="card-label">平均股债利差</div><div class="card-val" id="spread" style="color:#34d399">--</div></div>
+      <div class="card"><div class="card-label">跟踪标的数</div><div class="card-val" id="count" style="color:var(--text)">--</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="搜索代码 / 名称 / 行业..." />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>标的</th>
+            <th>行业</th>
+            <th data-key="price">最新价 <span class="arrow">⇅</span></th>
+            <th data-key="chg_pct">涨跌幅 <span class="arrow">⇅</span></th>
+            <th data-key="div_yield">股息率(TTM) <span class="arrow">⇅</span></th>
+            <th data-key="pe">PE(TTM) <span class="arrow">⇅</span></th>
+            <th data-key="pb">PB <span class="arrow">⇅</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const DATA_URL = '/data/01-china-a-shares-dividend.json';
+    let allStocks = [];
+    let sortKey = 'div_yield';
+    let sortAsc = false;
+
+    function isNum(v) {
+      return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function updateSortHeaders() {
+      document.querySelectorAll('th[data-key]').forEach(th => {
+        const active = th.dataset.key === sortKey;
+        th.classList.toggle('sort-active', active);
+        const arrow = th.querySelector('.arrow');
+        if (arrow) arrow.textContent = active ? (sortAsc ? '↑' : '↓') : '⇅';
+      });
+    }
+
+    async function init() {
+      const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      allStocks = Array.isArray(data.stocks) ? data.stocks : [];
+      document.getElementById('updatedAt').textContent = '更新时间：' + (data.updated_at || '--');
+
+      const yields = allStocks.map(x => x.div_yield).filter(isNum).map(Number);
+      const avg = yields.length ? yields.reduce((s, v) => s + v, 0) / yields.length : null;
+      const bond = isNum(data.bond_10y) ? Number(data.bond_10y) : null;
+
+      document.getElementById('avgYield').textContent = avg !== null ? avg.toFixed(2) + '%' : '--';
+      document.getElementById('bond10y').textContent = bond !== null ? bond.toFixed(2) + '%' : '--';
+      if (avg !== null && bond !== null) {
+        const diff = avg - bond;
+        document.getElementById('spread').textContent = (diff > 0 ? '+' : '') + diff.toFixed(2) + '%';
+      } else {
+        document.getElementById('spread').textContent = '--';
+      }
+      document.getElementById('count').textContent = allStocks.length + ' 只';
+
+      updateSortHeaders();
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const filtered = allStocks
+        .filter(s => `${s.name || ''} ${s.code || ''} ${s.industry || ''}`.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const na = !isNum(a[sortKey]);
+          const nb = !isNum(b[sortKey]);
+          if (na && nb) return 0;
+          if (na) return 1;
+          if (nb) return -1;
+          return sortAsc ? Number(a[sortKey]) - Number(b[sortKey]) : Number(b[sortKey]) - Number(a[sortKey]);
+        });
+
+      const tbody = document.getElementById('tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">没有匹配的标的</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s, i) => {
+        const chgValid = isNum(s.chg_pct);
+        const chgNum = chgValid ? Number(s.chg_pct) : 0;
+        const chgClass = chgValid ? (chgNum > 0 ? 'up' : (chgNum < 0 ? 'down' : '')) : '';
+        const chgText = chgValid ? `${chgNum > 0 ? '+' : ''}${chgNum.toFixed(2)}%` : '--';
+
+        const yValid = isNum(s.div_yield);
+        const yNum = yValid ? Number(s.div_yield) : 0;
+        const yText = yValid ? `${yNum.toFixed(2)}%` : '--';
+
+        const showMedal = (sortKey === 'div_yield' && !sortAsc && yValid);
+        const rank = showMedal
+          ? (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1))
+          : (i + 1);
+
+        return `
+          <tr>
+            <td>${rank}</td>
+            <td><strong>${esc(s.name)}</strong><span class="code">${esc(s.code)}</span></td>
+            <td><span class="tag">${esc(s.industry || '--')}</span></td>
+            <td>${isNum(s.price) ? '¥' + Number(s.price).toFixed(2) : '--'}</td>
+            <td class="${chgClass}">${chgText}</td>
+            <td class="${yValid && yNum >= 5 ? 'yield-high' : ''}">${yText}</td>
+            <td>${isNum(s.pe) ? Number(s.pe).toFixed(1) : '--'}</td>
+            <td>${isNum(s.pb) ? Number(s.pb).toFixed(2) : '--'}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    document.querySelectorAll('th[data-key]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        sortAsc = (sortKey === key) ? !sortAsc : false;
+        sortKey = key;
+        updateSortHeaders();
+        render();
+      });
+    });
+    document.getElementById('search').addEventListener('input', render);
+
+    init().catch(err => {
+      const el = document.getElementById('updatedAt');
+      el.classList.add('error');
+      el.textContent = `加载失败（${err.message}）— 请确认从 Market-board 根目录启动本地服务或已部署到线上`;
+    });
+  </script>
+</body>
+</html>

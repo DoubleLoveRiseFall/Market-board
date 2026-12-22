@@ -1,0 +1,200 @@
+{
+  "updated_at": "2026-12-21 18:00",
+  "base_date": "2026-12-21",
+  "note": "量化指标参考 2026-12-21 公开市场快照；文字观点与影响标签均为页面排版测试样本，上线前请替换为个人真实观点。",
+  "headline": {
+    "title": "高美债利率下的哑铃配置观察（样本）",
+    "stance": "neutral",
+    "stance_label": "中性均衡",
+    "summary": "样本示例：美债 10Y 收益率维持在 5% 上方叠加美元偏强，美股高估值成长股波动率阶段性收敛；中债 10Y 仍处于 1.5% 附近低位，A 股红利股息率相对国债的利差优势继续提供底仓支撑。"
+  },
+  "indicators": [
+    {
+      "id": "US10Y",
+      "group": "利率",
+      "name": "美债 10Y 收益率",
+      "value": 5.02,
+      "display_value": "5.02%",
+      "unit": "%",
+      "chg": null,
+      "chg_unit": "bp",
+      "signal": "高位压制估值",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "CN10Y",
+      "group": "利率",
+      "name": "中债 10Y 收益率",
+      "value": 1.53,
+      "display_value": "1.53%",
+      "unit": "%",
+      "chg": 1,
+      "chg_unit": "bp",
+      "signal": "低利率支撑红利",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "CN_US_10Y_SPREAD",
+      "group": "利差",
+      "name": "中美 10Y 利差",
+      "value": -3.49,
+      "display_value": "-3.49%",
+      "unit": "%",
+      "chg": null,
+      "chg_unit": "bp",
+      "signal": "倒挂处于较深区间",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "FED_RATE",
+      "group": "利率",
+      "name": "联邦基金目标利率",
+      "value": 4.125,
+      "display_value": "4.00%-4.25%",
+      "unit": "%",
+      "chg": null,
+      "chg_unit": "bp",
+      "signal": "2026年12月加息后区间",
+      "as_of": "2026-12-09"
+    },
+    {
+      "id": "VIX",
+      "group": "情绪",
+      "name": "VIX 恐慌指数",
+      "value": 17.00,
+      "display_value": "17.00",
+      "unit": "pt",
+      "chg": -2.24,
+      "chg_unit": "%",
+      "signal": "情绪回落至温和区间",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "DXY",
+      "group": "汇率",
+      "name": "美元指数 (DXY)",
+      "value": 106.14,
+      "display_value": "106.14",
+      "unit": "pt",
+      "chg": null,
+      "chg_unit": "%",
+      "signal": "美元维持偏强",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "USD_CNY",
+      "group": "汇率",
+      "name": "美元兑人民币",
+      "value": 6.7060,
+      "display_value": "6.7060",
+      "unit": "",
+      "chg": 0.00,
+      "chg_unit": "%",
+      "signal": "观察跨境资金流向",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "SPX",
+      "group": "权益",
+      "name": "标普 500 指数",
+      "value": 7349.16,
+      "display_value": "7,349.16",
+      "unit": "pt",
+      "chg": 0.66,
+      "chg_unit": "%",
+      "signal": "连涨修复中",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "IXIC",
+      "group": "权益",
+      "name": "纳斯达克综合",
+      "value": 25017.28,
+      "display_value": "25,017.28",
+      "unit": "pt",
+      "chg": 0.52,
+      "chg_unit": "%",
+      "signal": "成长板块小幅反弹",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "SOX",
+      "group": "权益",
+      "name": "费城半导体指数",
+      "value": 10125.62,
+      "display_value": "10,125.62",
+      "unit": "pt",
+      "chg": -0.67,
+      "chg_unit": "%",
+      "signal": "算力硬件仍有分歧",
+      "as_of": "2026-12-21"
+    },
+    {
+      "id": "XAUUSD",
+      "group": "商品",
+      "name": "现货黄金",
+      "value": 3627,
+      "display_value": "$3,627",
+      "unit": "USD/oz",
+      "chg": -0.30,
+      "chg_unit": "%",
+      "signal": "强美元下承压震荡",
+      "as_of": "2026-12-21"
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "us-rates-tech",
+      "region": "美国",
+      "topic": "高利率与科技股估值",
+      "stance": "cautious",
+      "stance_label": "样本·谨慎观察",
+      "summary": "样本观点：美联储 12 月再度加息、美债 10Y 站上 5% 后，长久期成长资产对盈利兑现更敏感，优先关注自由现金流和估值回落后的龙头。",
+      "focus_metrics": ["US10Y", "FED_RATE", "SOX"],
+      "is_sample": true
+    },
+    {
+      "id": "cn-dividend",
+      "region": "中国",
+      "topic": "低无风险利率与红利底仓",
+      "stance": "bullish",
+      "stance_label": "样本·偏积极",
+      "summary": "样本观点：中债 10Y 处于 1.5% 附近低位，股债利差维度对高股息资产依然友好，跟踪重点在分红可持续性与行业现金流。",
+      "focus_metrics": ["CN10Y", "CN_US_10Y_SPREAD"],
+      "is_sample": true
+    },
+    {
+      "id": "fx-gold-vol",
+      "region": "全球",
+      "topic": "汇率、黄金与波动率",
+      "stance": "neutral",
+      "stance_label": "样本·中性跟踪",
+      "summary": "样本观点：DXY 走强对黄金形成短期压制，但 VIX 从高位回落至 17 左右，风险偏好阶段性修复，继续留意后续通胀数据。",
+      "focus_metrics": ["DXY", "XAUUSD", "VIX"],
+      "is_sample": true
+    }
+  ],
+  "events": [
+    {
+      "date": "2026-12-09",
+      "region": "美国",
+      "event": "FOMC 利率决议（上调至 4.00%-4.25%）",
+      "status": "已公布",
+      "impact": "high"
+    },
+    {
+      "date": "2026-12-30",
+      "region": "中国",
+      "event": "中国制造业 PMI 更新",
+      "status": "待公布",
+      "impact": "medium"
+    },
+    {
+      "date": "待定",
+      "region": "美国",
+      "event": "下一期美国 PCE 通胀数据（样本占位）",
+      "status": "关注中",
+      "impact": "high"
+    }
+  ]
+}
