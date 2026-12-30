@@ -3,121 +3,603 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股红利股息率排名 | Market-board</title>
+  <title>A股红利与多周期看板 | Market-board</title>
   <style>
     :root {
-      --bg: #0b0f19; --card: #131a2a; --border: #232d42;
+      --bg: #0b0f19; --card: #131a2a; --card-alt: #0f1624; --border: #232d42;
+      --thead-bg: #101726; --row-hover: #182236; --tag-bg: rgba(15, 23, 42, 0.16); --tag-text: #0f172a;
+      --group-sep: #3b4b6b;
       --text: #e5e7eb; --muted: #8b95a5;
       --up: #ef4444; --down: #22c55e; --accent: #f59e0b;
+      --blue: #60a5fa; --sky: #38bdf8; --emerald: #34d399;
+      --b-low-text: #86efac; --b-high-text: #fca5a5; --b-hold-text: #fcd34d;
+      --b-holding-text: #7dd3fc; --b-holding-bg: rgba(56, 189, 248, 0.18); --b-holding-border: rgba(56, 189, 248, 0.5);
+      /* 备注行（第6/7行原样展示） */
+      --note-row-bg: #111827;
+      --note-high-bg: rgba(239, 68, 68, 0.22); --note-high-text: #fecaca; --note-high-lbl: #fca5a5;
+      --note-low-bg: rgba(34, 197, 94, 0.20); --note-low-text: #bbf7d0; --note-low-lbl: #86efac;
+      /* 工具栏强化变量（深色背景） */
+      --ctrl-border: #3a4a69; --ctrl-btn-bg: #182235; --ctrl-btn-border: #47597a;
+      --ctrl-btn-text: #e2e8f0; --ctrl-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --placeholder: #94a3b8;
+      --st-holding-text: #7dd3fc; --st-holding-border: rgba(56, 189, 248, 0.5);
+      --st-low-text: #86efac; --st-low-border: rgba(74, 222, 128, 0.48);
+      --st-high-text: #fca5a5; --st-high-border: rgba(248, 113, 113, 0.48);
+      --st-hold-text: #fcd34d; --st-hold-border: rgba(251, 191, 36, 0.52);
+      /* 估值色带三色（饱满实心底块 + 深色字） */
+      --band-high: #ff7875;
+      --band-norm: #ff9c40;
+      --band-low: #00b86b;
+      --band-text: #0f172a;
+      --band-sub: rgba(15, 23, 42, 0.72);
+      --hover-bar-bg: rgba(15, 23, 42, 0.95); --hover-bar-text: #f8fafc; --hover-bar-border: #475569;
     }
+
+    /* 浅色背景主题 */
+    html[data-theme="light"] {
+      --bg: #eef2f7; --card: #ffffff; --card-alt: #f8fafc; --border: #cbd5e1;
+      --thead-bg: #f1f5f9; --row-hover: #eef2f7;
+      --group-sep: #64748b;
+      --text: #0f172a; --muted: #64748b;
+      --accent: #d97706; --blue: #2563eb; --sky: #0284c7; --emerald: #059669;
+      --b-low-text: #15803d; --b-high-text: #b91c1c; --b-hold-text: #b45309;
+      --b-holding-text: #0369a1; --b-holding-bg: rgba(2, 132, 199, 0.14); --b-holding-border: rgba(2, 132, 199, 0.45);
+      /* 备注行（浅色背景） */
+      --note-row-bg: #f8fafc;
+      --note-high-bg: rgba(239, 68, 68, 0.15); --note-high-text: #991b1b; --note-high-lbl: #b91c1c;
+      --note-low-bg: rgba(22, 163, 74, 0.14); --note-low-text: #166534; --note-low-lbl: #15803d;
+      --ctrl-border: #94a3b8; --ctrl-btn-bg: #f8fafc; --ctrl-btn-border: #94a3b8;
+      --ctrl-btn-text: #0f172a; --ctrl-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --placeholder: #64748b;
+      --st-holding-text: #0369a1; --st-holding-border: #38bdf8;
+      --st-low-text: #15803d; --st-low-border: #4ade80;
+      --st-high-text: #b91c1c; --st-high-border: #f87171;
+      --st-hold-text: #b45309; --st-hold-border: #fbbf24;
+      --hover-bar-bg: rgba(15, 23, 42, 0.93); --hover-bar-text: #f8fafc; --hover-bar-border: #334155;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      padding: 20px 16px 40px; line-height: 1.5;
+      padding: 12px 14px 52px; line-height: 1.38;
+      transition: background 0.2s, color 0.2s;
     }
-    .container { max-width: 1020px; margin: 0 auto; }
+    .container { max-width: 1440px; margin: 0 auto; transition: max-width 0.15s; }
+    .container.fluid { max-width: 100%; }
 
     /* 统一顶部导航 */
     .navbar {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
     }
+    .nav-left { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .brand { font-size: 16px; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: 0.3px; }
     .brand span { color: var(--accent); }
-    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
     .nav-links a {
-      color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 12px;
+      color: var(--muted); text-decoration: none; font-size: 13px; padding: 4px 10px;
       border-radius: 7px; border: 1px solid transparent; transition: all 0.15s;
     }
     .nav-links a:hover { color: var(--text); background: var(--card); border-color: var(--border); }
-    .nav-links a.active { color: var(--accent); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); font-weight: 600; }
-
-    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-    h1 { font-size: 22px; font-weight: 700; }
-    .meta { font-size: 13px; color: var(--muted); }
-    .meta.error { color: #f87171; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-    .card-label { font-size: 12px; color: var(--muted); }
-    .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--accent); font-variant-numeric: tabular-nums; }
-    .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
-    input {
-      background: var(--card); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 12px; border-radius: 8px; width: 250px; outline: none; font-size: 14px;
+    .nav-links a.active {
+      color: var(--accent); background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35); font-weight: 700;
     }
-    input:focus { border-color: var(--accent); }
-    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
-    th { color: var(--muted); font-weight: 600; user-select: none; }
+    .tool-btn {
+      background: var(--card); border: 1px solid var(--ctrl-btn-border); color: var(--text);
+      padding: 4px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    h1 { font-size: 19px; font-weight: 700; }
+    .meta { font-size: 12px; color: var(--muted); }
+    .meta.error { color: #ef4444; }
+    .time-box { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+    .close-time { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+
+    /* 顶部 5 张汇总卡 */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .card-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .card-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* 筛选 + 缩放工具栏 */
+    .controls {
+      background: var(--card); border: 1.5px solid var(--ctrl-border); border-radius: 10px;
+      padding: 9px 12px; margin-bottom: 11px; box-shadow: var(--ctrl-shadow);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .ctrl-row.zoom-row { padding-top: 7px; border-top: 1px dashed var(--border); justify-content: space-between; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .view-tab {
+      background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--ctrl-btn-text);
+      padding: 5px 11px; border-radius: 7px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; letter-spacing: 0.15px;
+    }
+    .view-tab:hover { border-color: #2563eb; color: var(--blue); }
+    .view-tab.active {
+      background: #2563eb; border-color: #1d4ed8; color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .view-tab[data-view="panorama"].active {
+      background: #0f766e; border-color: #115e59; color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+    }
+
+    .status-btn {
+      background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--ctrl-btn-text);
+      padding: 5px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .status-btn.btn-holding { color: var(--st-holding-text); border-color: var(--st-holding-border); }
+    .status-btn.btn-low { color: var(--st-low-text); border-color: var(--st-low-border); }
+    .status-btn.btn-high { color: var(--st-high-text); border-color: var(--st-high-border); }
+    .status-btn.btn-hold { color: var(--st-hold-text); border-color: var(--st-hold-border); }
+    .status-btn:hover { filter: brightness(0.95); }
+
+    .status-btn.active-holding { background: #0284c7; border-color: #0369a1; color: #ffffff; }
+    .status-btn.active-low { background: #16a34a; border-color: #15803d; color: #ffffff; }
+    .status-btn.active-high { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
+    .status-btn.active-hold { background: #d97706; border-color: #b45309; color: #ffffff; }
+
+    .search-input {
+      background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--text);
+      padding: 5px 11px; border-radius: 7px; width: 205px; outline: none;
+      font-size: 12.5px; font-weight: 600; transition: all 0.15s;
+    }
+    .search-input::placeholder { color: var(--placeholder); font-weight: 600; }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
+
+    /* 缩放控制条 */
+    .zoom-label { font-size: 12.5px; font-weight: 700; color: var(--text); margin-right: 2px; }
+    .zoom-btn {
+      background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--ctrl-btn-text);
+      padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: all 0.15s; font-variant-numeric: tabular-nums;
+    }
+    .zoom-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .zoom-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .zoom-slider-wrap { display: flex; align-items: center; gap: 6px; }
+    .zoom-slider { width: 130px; accent-color: var(--accent); cursor: pointer; height: 18px; }
+    .zoom-step {
+      background: var(--ctrl-btn-bg); border: 1px solid var(--ctrl-btn-border); color: var(--text);
+      width: 22px; height: 22px; border-radius: 5px; font-weight: 700; font-size: 14px;
+      line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .zoom-step:hover { border-color: var(--accent); color: var(--accent); }
+    .zoom-badge {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 82px; text-align: center;
+    }
+    .zoom-hint { font-size: 11.5px; color: var(--muted); }
+
+    /* 独立分组小方块 */
+    .blocks-container { display: flex; flex-direction: column; gap: 11px; }
+    .group-block {
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden;
+    }
+    .block-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 6px 12px; background: var(--thead-bg); border-bottom: 1px solid var(--border);
+      cursor: pointer; user-select: none;
+    }
+    .block-header:hover { background: var(--row-hover); }
+    .block-title-wrap { display: flex; align-items: center; gap: 7px; }
+    .block-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .block-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .block-count { font-size: 11px; font-weight: 600; color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 0 6px; border-radius: 999px; }
+    .block-stats { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+    .stat-holding { color: var(--sky); font-weight: 700; }
+    .stat-high { color: #ef4444; font-weight: 700; }
+    .stat-norm { color: #f59e0b; font-weight: 700; }
+    .stat-low { color: #16a34a; font-weight: 700; }
+    .collapse-icon { font-size: 11px; color: var(--muted); margin-left: 4px; }
+
+    /* 紧凑表格与缩放容器 */
+    .table-wrap { width: 100%; overflow-x: auto; position: relative; }
+    .table-scale-inner { display: block; }
+    .group-block.collapsed .table-wrap { display: none; }
+    .group-block.collapsed .block-header { border-bottom: none; }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; line-height: 1.25; }
+    th, td {
+      padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--border);
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    th {
+      padding: 6px 8px;
+      background: var(--card-alt); color: var(--muted); font-weight: 700; user-select: none;
+    }
     th[data-key] { cursor: pointer; }
     th[data-key]:hover, th.sort-active { color: var(--text); }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255, 255, 255, 0.03); }
-    .code { font-size: 12px; color: var(--muted); display: block; }
-    .tag { font-size: 12px; background: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; }
-    .up { color: var(--up); } .down { color: var(--down); }
-    .yield-high { color: var(--accent); font-weight: 700; }
-    .empty { text-align: center !important; color: var(--muted); padding: 20px; }
+
+    /* 原表第6/7行备注行 */
+    tr.note-row th {
+      background: var(--note-row-bg);
+      padding: 2px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.15;
+    }
+    tr.note-high-row th.note-lbl {
+      color: var(--note-high-lbl);
+      text-align: right;
+      padding-right: 8px;
+      background: var(--note-row-bg);
+    }
+    tr.note-low-row th.note-lbl {
+      color: var(--note-low-lbl);
+      text-align: right;
+      padding-right: 8px;
+      background: var(--note-row-bg);
+    }
+    tr.note-high-row th.has-note {
+      background: var(--note-high-bg);
+      color: var(--note-high-text);
+    }
+    tr.note-low-row th.has-note {
+      background: var(--note-low-bg);
+      color: var(--note-low-text);
+    }
+
+    /* 全景模式超紧凑排版与分组大表头 */
+    table.pano-table { font-size: 11.5px; line-height: 1.18; }
+    table.pano-table th, table.pano-table td {
+      padding: 2.5px 4px;
+      border-right: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    table.pano-table th.col-wrap {
+      white-space: normal; line-height: 1.12; font-size: 10.5px;
+      padding: 3px 3px; text-align: center; vertical-align: middle; min-width: 36px;
+    }
+    table.pano-table th.col-narrow { min-width: 26px; padding: 3px 2px; }
+    table.pano-table tr.note-row th { font-size: 9.5px; padding: 2px 2px; max-width: 68px; }
+    table.pano-table td.cell-center { text-align: center; }
+
+    tr.super-row th.super-hdr {
+      text-align: center; font-size: 11px; font-weight: 700; padding: 3px 4px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text); letter-spacing: 0.3px;
+    }
+    tr.super-row th.super-base    { border-top: 3px solid #64748b; background: var(--thead-bg); }
+    tr.super-row th.super-daily   { border-top: 3px solid #3b82f6; background: rgba(59, 130, 246, 0.10); }
+    tr.super-row th.super-weekly  { border-top: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.10); }
+    tr.super-row th.super-monthly { border-top: 3px solid #a855f7; background: rgba(168, 85, 247, 0.10); }
+    tr.super-row th.super-yearly  { border-top: 3px solid #14b8a6; background: rgba(20, 184, 166, 0.10); }
+
+    th.col-sep, td.col-sep { border-left: 2px solid var(--group-sep) !important; }
+
+    /* 冻结第一列：色带容器 */
+    th.sticky-col, td.sticky-col {
+      position: sticky; left: 0; z-index: 3; text-align: left;
+      min-width: 220px; max-width: 260px;
+      border-right: 1.5px solid var(--group-sep);
+      background: var(--card);
+    }
+    table.pano-table th.sticky-col, table.pano-table td.sticky-col {
+      min-width: 172px; max-width: 188px;
+    }
+    th.sticky-col { background: var(--card-alt); z-index: 4; }
+    td.sticky-col { padding: 0 3px; border-bottom: none; }
+
+    /* 连续圆角色带样式 */
+    .band-pill {
+      display: flex; align-items: center; gap: 5px;
+      padding: 3.5px 8px;
+      color: var(--band-text);
+      overflow: hidden;
+    }
+    table.pano-table .band-pill { padding: 2px 6px; gap: 4px; }
+    .band-high { background: var(--band-high); }
+    .band-norm { background: var(--band-norm); }
+    .band-low  { background: var(--band-low); }
+
+    .band-top { border-top-left-radius: 6px; border-top-right-radius: 6px; margin-top: 1.5px; }
+    .band-bottom { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; margin-bottom: 1.5px; }
+
+    tbody tr:hover td:not(.sticky-col) { outline: 1px solid rgba(245, 158, 11, 0.4); outline-offset: -1px; }
+    tbody tr:hover .band-pill { filter: brightness(1.07); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .stock-name { font-weight: 700; color: var(--band-text); overflow: hidden; text-overflow: ellipsis; }
+    .stock-code { font-size: 10.5px; color: var(--band-sub); font-weight: 600; flex-shrink: 0; }
+    table.pano-table .stock-code { font-size: 9.5px; }
+    .ind-tag { background: var(--tag-bg); color: var(--tag-text); padding: 0 3px; border-radius: 3px; font-size: 9.5px; font-weight: 600; flex-shrink: 0; }
+
+    /* 紧凑徽章 */
+    .badge {
+      display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 999px;
+      font-weight: 700; border: 1px solid transparent; line-height: 1.2;
+    }
+    .badge.mini { font-size: 9.5px; padding: 0.5px 4px; }
+    .b-low { color: var(--b-low-text); background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.35); }
+    .b-high { color: var(--b-high-text); background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); }
+    .b-norm { color: #f59e0b; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); }
+    .b-hold { color: var(--b-hold-text); background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); margin-left: 3px; }
+    .b-holding { color: var(--b-holding-text); background: var(--b-holding-bg); border-color: var(--b-holding-border); }
+
+    .up { color: var(--up); font-weight: 600; } .down { color: var(--down); font-weight: 600; } .muted { color: var(--muted); }
+    .sma-arrow { font-size: 10px; line-height: 1; }
+
+    .legend {
+      margin-top: 10px; font-size: 12px; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      line-height: 1.5;
+    }
+    .empty-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px;
+      text-align: center; color: var(--muted); padding: 26px; font-size: 13px;
+    }
+
+    /* 底部悬浮放大预览条 */
+    .hover-tip {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: var(--hover-bar-bg); color: var(--hover-bar-text);
+      border: 1px solid var(--hover-bar-border); border-radius: 999px;
+      padding: 6px 16px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      pointer-events: none; z-index: 999; opacity: 0; transition: opacity 0.12s;
+      white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hover-tip.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="container fluid" id="pageContainer">
     <nav class="navbar">
-      <a class="brand" href="/">Market<span>-board</span></a>
-      <div class="nav-links">
-        <a href="/">总览首页</a>
-        <a href="/00-macro/">宏观看点</a>
-        <a href="/01-china-a-shares-dividend/" class="active">A股红利</a>
-        <a href="/02-us-tech/">美股科技</a>
+      <div class="nav-left">
+        <a class="brand" href="/">Market<span>-board</span></a>
+        <div class="nav-links">
+          <a href="/">总览首页</a>
+          <a href="/00-macro/">宏观看点</a>
+          <a href="/01-china-a-shares-dividend/" class="active">A股红利</a>
+          <a href="/02-us-tech/">美股科技</a>
+        </div>
+      </div>
+      <div class="nav-right">
+        <button type="button" class="tool-btn" id="themeToggle">☀️ 浅色背景</button>
+        <button type="button" class="tool-btn" id="schemeToggle">配色：红涨绿跌</button>
       </div>
     </nav>
 
     <header>
       <div>
-        <h1>A股红利股排名</h1>
-        <div class="meta">按 TTM 股息率追踪核心高股息标的（红涨绿跌）</div>
+        <h1>A股红利与多周期看板</h1>
+        <div class="meta">数据源：04.2_A股红利商品.xlsx（A股看板） · 底色实时读取原表第 2/4 行阈值（超限渐变、中间留白），表头原样展示第 6/7 行备注</div>
       </div>
-      <div class="meta" id="updatedAt">数据加载中...</div>
+      <div class="time-box">
+        <div class="close-time" id="closeTime">行情时间：--</div>
+        <div class="meta" id="updatedAt">数据加载中...</div>
+      </div>
     </header>
 
     <div class="cards">
-      <div class="card"><div class="card-label">样本平均股息率</div><div class="card-val" id="avgYield">--</div></div>
-      <div class="card"><div class="card-label">10年期国债收益率</div><div class="card-val" id="bond10y" style="color:#60a5fa">--</div></div>
-      <div class="card"><div class="card-label">平均股债利差</div><div class="card-val" id="spread" style="color:#34d399">--</div></div>
-      <div class="card"><div class="card-label">跟踪标的数</div><div class="card-val" id="count" style="color:var(--text)">--</div></div>
+      <div class="card"><span class="card-label">跟踪标的数</span><span class="card-val" id="kpiTotal" style="color:var(--text)">--</span></div>
+      <div class="card"><span class="card-label">持仓标的</span><span class="card-val" id="kpiHolding" style="color:var(--sky)">--</span></div>
+      <div class="card"><span class="card-label">低估标的</span><span class="card-val" id="kpiLow" style="color:var(--emerald)">--</span></div>
+      <div class="card"><span class="card-label">高估标的</span><span class="card-val" id="kpiHigh" style="color:#ef4444">--</span></div>
+      <div class="card"><span class="card-label">持仓高估预警</span><span class="card-val" id="kpiHold" style="color:var(--accent)">--</span></div>
     </div>
 
-    <div class="toolbar">
-      <input type="text" id="search" placeholder="搜索代码 / 名称 / 行业..." />
+    <div class="controls">
+      <div class="ctrl-row">
+        <div class="pill-group" id="viewTabs"></div>
+        <div class="pill-group">
+          <button type="button" class="status-btn btn-holding" id="btnHolding">只看持仓</button>
+          <button type="button" class="status-btn btn-low" id="btnLow">只看低估</button>
+          <button type="button" class="status-btn btn-high" id="btnHigh">只看高估</button>
+          <button type="button" class="status-btn btn-hold" id="btnHold">只看持仓高估</button>
+          <input type="text" class="search-input" id="searchInput" placeholder="搜索代码 / 名称 / 行业..." />
+        </div>
+      </div>
+      <div class="ctrl-row zoom-row">
+        <div class="pill-group">
+          <span class="zoom-label">伸缩比例：</span>
+          <button type="button" class="zoom-btn active" data-zoom="auto">全景自适应</button>
+          <button type="button" class="zoom-btn" data-zoom="50">50%</button>
+          <button type="button" class="zoom-btn" data-zoom="70">70%</button>
+          <button type="button" class="zoom-btn" data-zoom="85">85%</button>
+          <button type="button" class="zoom-btn" data-zoom="100">100%</button>
+          <div class="zoom-slider-wrap">
+            <button type="button" class="zoom-step" id="zoomMinus" title="缩小 5%">-</button>
+            <input type="range" class="zoom-slider" id="zoomSlider" min="40" max="125" step="5" value="75" />
+            <button type="button" class="zoom-step" id="zoomPlus" title="放大 5%">+</button>
+          </div>
+          <span class="zoom-badge" id="zoomBadge">自适应 --%</span>
+        </div>
+        <span class="zoom-hint">悬停任意表头或格子，底部悬浮条显示完整指标名、精确值、第 2/4 行阈值及第 6/7 行备注</span>
+      </div>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>排名</th>
-            <th>标的</th>
-            <th>行业</th>
-            <th data-key="price">最新价 <span class="arrow">⇅</span></th>
-            <th data-key="chg_pct">涨跌幅 <span class="arrow">⇅</span></th>
-            <th data-key="div_yield">股息率(TTM) <span class="arrow">⇅</span></th>
-            <th data-key="pe">PE(TTM) <span class="arrow">⇅</span></th>
-            <th data-key="pb">PB <span class="arrow">⇅</span></th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
+    <div class="blocks-container" id="blocksContainer"></div>
+
+    <div class="legend">
+      <span>左侧色带：高估红 · 正常橙黄 · 低估翠绿 ｜ 指标底色：读原表第 2/4 行阈值（&gt; 第2行红渐变、≤ 第4行绿渐变、越极端越深、中间留白）；<strong>股息率TTM反向</strong>（&gt; 第2行绿渐变、≤ 第4行红渐变，0值留白）；表头上方两行原样显示第 6/7 行备注。</span>
+      <span id="rowCount">显示 0 只</span>
     </div>
   </div>
 
+  <div class="hover-tip" id="hoverTip"></div>
+
   <script>
     const DATA_URL = '/data/01-china-a-shares-dividend.json';
+
+    const BASE_COLS = [
+      { key: 'valuation', label: '估值状态', full: '估值状态', type: 'valuation', align: 'left' },
+      { key: 'is_holding', label: '持仓', full: '是否持仓', type: 'holding', align: 'center' },
+      { key: 'price', label: '现价', full: '现价', type: 'price' },
+      { key: 'chg_pct', label: '涨幅', full: '日涨幅', type: 'signed_pct' },
+      { key: 'div_yield', label: '股息率TTM', full: '股息率TTM', type: 'yield' }
+    ];
+
+    // 全景模式：完整 40 个数据列 + 左侧冻结标的 = 41 列
+    const PANO_GROUPS = [
+      { key: 'base',    label: '基础与状态',       cls: 'super-base',    count: 5 },
+      { key: 'daily',   label: '短期指标【看日线】', cls: 'super-daily',   count: 20 },
+      { key: 'weekly',  label: '中周期【看周线】',   cls: 'super-weekly',  count: 6 },
+      { key: 'monthly', label: '长周期【看月线】',   cls: 'super-monthly', count: 4 },
+      { key: 'yearly',  label: '超大周期【看年线】', cls: 'super-yearly',  count: 5 }
+    ];
+
+    const PANO_COLS = [
+      // 基础与状态 (5)
+      { key: 'valuation', label: '估值', short: '估值', full: '估值状态', group: 'base', groupLabel: '基础与状态', type: 'valuation_mini', align: 'center', sep: true },
+      { key: 'is_holding', label: '持仓', short: '持仓', full: '是否持仓', group: 'base', groupLabel: '基础与状态', type: 'holding_mini', align: 'center', narrow: true },
+      { key: 'price', label: '现价', short: '现价', full: '现价', group: 'base', groupLabel: '基础与状态', type: 'price' },
+      { key: 'chg_pct', label: '涨幅', short: '涨幅', full: '日涨幅', group: 'base', groupLabel: '基础与状态', type: 'signed_pct_1' },
+      { key: 'div_yield', label: '股息<br>TTM', short: '股息TTM', full: '股息率TTM', group: 'base', groupLabel: '基础与状态', type: 'yield_1' },
+
+      // 短期【看日线】 (20)
+      { key: 'd_52w_pct', label: '52周<br>分位', short: '52周分位', full: '52周百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0', sep: true },
+      { key: 'd_rsi6', label: 'RSI6', short: 'RSI6', full: '日RSI6', group: 'daily', groupLabel: '短期【日线】', type: 'num_th0' },
+      { key: 'd_rsi12', label: 'RSI12', short: 'RSI12', full: '日RSI12', group: 'daily', groupLabel: '短期【日线】', type: 'num_th0' },
+      { key: 'd_sma60', label: '60<br>MA', short: '60SMA', full: '60SMA偏离', group: 'daily', groupLabel: '短期【日线】', type: 'sma_arrow', narrow: true },
+      { key: 'd_sma100', label: '100<br>MA', short: '100SMA', full: '100SMA偏离', group: 'daily', groupLabel: '短期【日线】', type: 'sma_arrow', narrow: true },
+      { key: 'd_sma250', label: '250<br>MA', short: '250SMA', full: '250SMA偏离', group: 'daily', groupLabel: '短期【日线】', type: 'sma_arrow', narrow: true },
+      { key: 'd_ytd', label: 'YTD%', short: 'YTD%', full: '年初至今涨幅', group: 'daily', groupLabel: '短期【日线】', type: 'signed_pct_1' },
+      { key: 'd_1y', label: '1Y%', short: '1Y%', full: '近1年涨幅', group: 'daily', groupLabel: '短期【日线】', type: 'signed_pct_1' },
+      { key: 'd_5d_chg', label: '近5日<br>涨幅', short: '近5日', full: '近5个交易日涨幅', group: 'daily', groupLabel: '短期【日线】', type: 'signed_pct_1' },
+      { key: 'd_bias250_10y_time', label: 'B250<br>10Y时', short: 'B250-10Y时', full: 'BIAS250近10年时间百分位', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_bias250_10y_space', label: 'B250<br>10Y空', short: 'B250-10Y空', full: 'BIAS250近10年空间百分位', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_bias250_all_space', label: 'B250<br>全史', short: 'B250-全史', full: 'BIAS250全历史空间百分位', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_kdj_k', label: 'KDJ<br>(K)', short: 'KDJ(K)', full: 'KDJ(K值)', group: 'daily', groupLabel: '短期【日线】', type: 'num_th0' },
+      { key: 'd_boll_pct', label: 'BOLL<br>%', short: 'BOLL%', full: '日BOLL百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_vol_100d', label: '100日<br>量能', short: '100日量能', full: '100日成交量百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_amp_100d', label: '100日<br>振幅', short: '100日振幅', full: '100日振幅百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_drawdown', label: '最高点<br>回撤', short: '最高回撤', full: '最高点回撤', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_dd_10y_time', label: '回撤<br>10Y时', short: '回撤10Y时', full: '最高点回撤10y时间百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_dd_10y_space', label: '回撤<br>10Y空', short: '回撤10Y空', full: '最高点回撤10y空间百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+      { key: 'd_dd_all_space', label: '回撤<br>全史', short: '回撤全史', full: '最高点回撤全历史空间百分比', group: 'daily', groupLabel: '短期【日线】', type: 'pct_th0' },
+
+      // 中周期【看周线】 (6)
+      { key: 'w_rsi12', label: '周<br>RSI12', short: '周RSI12', full: '周_rsi12', group: 'weekly', groupLabel: '中周期【周线】', type: 'num_th0', sep: true },
+      { key: 'w_macd', label: '周<br>MACD', short: '周MACD', full: '周_macd', group: 'weekly', groupLabel: '中周期【周线】', type: 'num2' },
+      { key: 'w_trix', label: '周<br>TRIX', short: '周TRIX', full: '周_trix', group: 'weekly', groupLabel: '中周期【周线】', type: 'num2' },
+      { key: 'w_boll_pct', label: '周<br>BOLL', short: '周BOLL%', full: '周_BOLL百分比', group: 'weekly', groupLabel: '中周期【周线】', type: 'pct_th0' },
+      { key: 'w_chg_52w_time', label: '周涨<br>52W时', short: '周涨52W时', full: '周涨幅-52周时间百分比', group: 'weekly', groupLabel: '中周期【周线】', type: 'pct_th0' },
+      { key: 'w_chg_52w_space', label: '周涨<br>52W空', short: '周涨52W空', full: '周涨幅-52周空间百分比', group: 'weekly', groupLabel: '中周期【周线】', type: 'pct_th0' },
+
+      // 长周期【看月线】 (4)
+      { key: 'm_rsi12', label: '月<br>RSI12', short: '月RSI12', full: '月_rsi12', group: 'monthly', groupLabel: '长周期【月线】', type: 'num_th0', sep: true },
+      { key: 'm_boll_pct', label: '月<br>BOLL', short: '月BOLL%', full: '月_BOLL百分比', group: 'monthly', groupLabel: '长周期【月线】', type: 'pct_th0' },
+      { key: 'm_chg_52m_time', label: '月涨<br>52M时', short: '月涨52M时', full: '月涨幅-52月时间百分比', group: 'monthly', groupLabel: '长周期【月线】', type: 'pct_th0' },
+      { key: 'm_chg_52m_space', label: '月涨<br>52M空', short: '月涨52M空', full: '月涨幅-52月空间百分比', group: 'monthly', groupLabel: '长周期【月线】', type: 'pct_th0' },
+
+      // 超大周期【看年线】 (5)
+      { key: 'y_roll5y_cagr', label: '5年滚<br>年化', short: '5年年化', full: '5年滚动年化收益率', group: 'yearly', groupLabel: '超大周期【年线】', type: 'signed_pct_1', sep: true },
+      { key: 'y_roll5y_10y_time', label: '5Y滚<br>10Y时', short: '5Y滚10Y时', full: '5年滚动年化收益率-10y时间百分比', group: 'yearly', groupLabel: '超大周期【年线】', type: 'pct_th0' },
+      { key: 'y_roll5y_10y_space', label: '5Y滚<br>10Y空', short: '5Y滚10Y空', full: '5年滚动年化收益率-10y空间百分比', group: 'yearly', groupLabel: '超大周期【年线】', type: 'pct_th0' },
+      { key: 'y_chg_10y_time', label: '年涨<br>10Y时', short: '年涨10Y时', full: '年涨幅-10y时间百分比', group: 'yearly', groupLabel: '超大周期【年线】', type: 'pct_th0' },
+      { key: 'y_chg_10y_space', label: '年涨<br>10Y空', short: '年涨10Y空', full: '年涨幅-10y空间百分比', group: 'yearly', groupLabel: '超大周期【年线】', type: 'pct_th0' }
+    ];
+
+    const VIEWS = [
+      { id: 'panorama', label: '全景【全指标】', isPanorama: true },
+      {
+        id: 'overview',
+        label: '核心总览',
+        cols: [
+          { key: 'd_52w_pct', label: '52周分位', full: '52周百分比', type: 'pct_th' },
+          { key: 'd_rsi12', label: '日RSI12', full: '日RSI12', type: 'num_th' },
+          { key: 'w_rsi12', label: '周RSI12', full: '周_rsi12', type: 'num_th' },
+          { key: 'm_rsi12', label: '月RSI12', full: '月_rsi12', type: 'num_th' },
+          { key: 'd_bias250_10y_time', label: 'BIAS250(10Y时间)', full: 'BIAS250近10年时间百分位', type: 'pct_th' },
+          { key: 'd_boll_pct', label: '日BOLL%', full: '日BOLL百分比', type: 'pct_th' },
+          { key: 'd_drawdown', label: '最高点回撤', full: '最高点回撤', type: 'pct_th' },
+          { key: 'y_roll5y_cagr', label: '5年滚动年化', full: '5年滚动年化收益率', type: 'signed_pct' }
+        ]
+      },
+      {
+        id: 'daily',
+        label: '短期【日线】',
+        cols: [
+          { key: 'd_52w_pct', label: '52周%', full: '52周百分比', type: 'pct_th' },
+          { key: 'd_rsi6', label: 'RSI6', full: '日RSI6', type: 'num_th' },
+          { key: 'd_rsi12', label: 'RSI12', full: '日RSI12', type: 'num_th' },
+          { key: 'd_kdj_k', label: 'KDJ(K)', full: 'KDJ(K值)', type: 'num_th' },
+          { key: 'd_boll_pct', label: 'BOLL%', full: '日BOLL百分比', type: 'pct_th' },
+          { key: 'd_5d_chg', label: '近5日涨幅', full: '近5个交易日涨幅', type: 'signed_pct' },
+          { key: 'd_ytd', label: 'YTD%', full: '年初至今涨幅', type: 'signed_pct' },
+          { key: 'd_1y', label: '1Y%', full: '近1年涨幅', type: 'signed_pct' },
+          { key: 'd_sma60', label: '60SMA偏离', full: '60SMA偏离', type: 'signed_pct' },
+          { key: 'd_sma100', label: '100SMA偏离', full: '100SMA偏离', type: 'signed_pct' },
+          { key: 'd_sma250', label: '250SMA偏离', full: '250SMA偏离', type: 'signed_pct' },
+          { key: 'd_bias250_10y_time', label: 'BIAS250-10Y时间', full: 'BIAS250近10年时间百分位', type: 'pct_th' },
+          { key: 'd_bias250_10y_space', label: 'BIAS250-10Y空间', full: 'BIAS250近10年空间百分位', type: 'pct_th' },
+          { key: 'd_bias250_all_space', label: 'BIAS250-全历史', full: 'BIAS250全历史空间百分位', type: 'pct_th' },
+          { key: 'd_vol_100d', label: '100日量能%', full: '100日成交量百分比', type: 'pct_th' },
+          { key: 'd_amp_100d', label: '100日振幅%', full: '100日振幅百分比', type: 'pct_th' },
+          { key: 'd_drawdown', label: '最高点回撤', full: '最高点回撤', type: 'pct_th' },
+          { key: 'd_dd_10y_time', label: '回撤10Y时间%', full: '最高点回撤10y时间百分比', type: 'pct_th' },
+          { key: 'd_dd_10y_space', label: '回撤10Y空间%', full: '最高点回撤10y空间百分比', type: 'pct_th' },
+          { key: 'd_dd_all_space', label: '回撤全历史%', full: '最高点回撤全历史空间百分比', type: 'pct_th' }
+        ]
+      },
+      {
+        id: 'weekly',
+        label: '中周期【周线】',
+        cols: [
+          { key: 'w_rsi12', label: '周RSI12', full: '周_rsi12', type: 'num_th' },
+          { key: 'w_macd', label: '周MACD', full: '周_macd', type: 'num3' },
+          { key: 'w_trix', label: '周TRIX', full: '周_trix', type: 'num3' },
+          { key: 'w_boll_pct', label: '周BOLL%', full: '周_BOLL百分比', type: 'pct_th' },
+          { key: 'w_chg_52w_time', label: '周涨幅52W时间%', full: '周涨幅-52周时间百分比', type: 'pct_th' },
+          { key: 'w_chg_52w_space', label: '周涨幅52W空间%', full: '周涨幅-52周空间百分比', type: 'pct_th' }
+        ]
+      },
+      {
+        id: 'monthly',
+        label: '长周期【月线】',
+        cols: [
+          { key: 'm_rsi12', label: '月RSI12', full: '月_rsi12', type: 'num_th' },
+          { key: 'm_boll_pct', label: '月BOLL%', full: '月_BOLL百分比', type: 'pct_th' },
+          { key: 'm_chg_52m_time', label: '月涨幅52M时间%', full: '月涨幅-52月时间百分比', type: 'pct_th' },
+          { key: 'm_chg_52m_space', label: '月涨幅52M空间%', full: '月涨幅-52月空间百分比', type: 'pct_th' }
+        ]
+      },
+      {
+        id: 'yearly',
+        label: '超大周期【年线】',
+        cols: [
+          { key: 'y_roll5y_cagr', label: '5年滚动年化', full: '5年滚动年化收益率', type: 'signed_pct' },
+          { key: 'y_roll5y_10y_time', label: '5年滚动10Y时间%', full: '5年滚动年化收益率-10y时间百分比', type: 'pct_th' },
+          { key: 'y_roll5y_10y_space', label: '5年滚动10Y空间%', full: '5年滚动年化收益率-10y空间百分比', type: 'pct_th' },
+          { key: 'y_chg_10y_time', label: '年涨幅10Y时间%', full: '年涨幅-10y时间百分比', type: 'pct_th' },
+          { key: 'y_chg_10y_space', label: '年涨幅10Y空间%', full: '年涨幅-10y空间百分比', type: 'pct_th' }
+        ]
+      }
+    ];
+
     let allStocks = [];
-    let sortKey = 'div_yield';
+    let thresholds = {};
+    let notesHigh = {};
+    let notesLow = {};
+    let noteLabels = { high: '高估', low: '低估' };
+    let colStats = {};
+
+    let activeView = 'panorama';
+    let zoomMode = 'auto';
+    let zoomValue = 70;
+    let filterHolding = false;
+    let filterLow = false;
+    let filterHigh = false;
+    let filterHoldOver = false;
+    let sortKey = 'valuation';
     let sortAsc = false;
+    let colorScheme = 'cn';
+    let currentTheme = 'dark';
+    const collapsedGroups = new Set();
 
     function isNum(v) {
       return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
@@ -129,13 +611,626 @@
       }[ch]));
     }
 
-    function updateSortHeaders() {
-      document.querySelectorAll('th[data-key]').forEach(th => {
-        const active = th.dataset.key === sortKey;
-        th.classList.toggle('sort-active', active);
-        const arrow = th.querySelector('.arrow');
-        if (arrow) arrow.textContent = active ? (sortAsc ? '↑' : '↓') : '⇅';
+    function clamp(x, lo, hi) {
+      return Math.max(lo, Math.min(hi, x));
+    }
+
+    function valuationRank(s) {
+      const val = String(s.valuation || '');
+      if (s.is_overvalued || val.includes('高估')) return 3;
+      if (s.is_undervalued || val.includes('低估')) return 1;
+      return 2;
+    }
+
+    function bandClass(r) {
+      if (r === 3) return 'band-high';
+      if (r === 1) return 'band-low';
+      return 'band-norm';
+    }
+
+    // 预计算每列极值范围，用于超过第2/4行阈值后的渐变深浅 & 占位阈值识别
+    function buildColStats() {
+      colStats = {};
+      Object.keys(thresholds).forEach(k => {
+        const nums = allStocks.map(s => s[k]).filter(isNum).map(Number);
+        if (!nums.length) {
+          colStats[k] = { min: 0, max: 0, minPos: 0, allNonPositive: false, count: 0 };
+          return;
+        }
+        const pos = nums.filter(x => x > 0);
+        colStats[k] = {
+          min: Math.min(...nums),
+          max: Math.max(...nums),
+          minPos: pos.length ? Math.min(...pos) : 0,
+          allNonPositive: Math.max(...nums) <= 0,
+          count: nums.length
+        };
       });
+    }
+
+    // 根据渐变强度 t (0=刚过阈值, 1=最极端) 输出红/绿渐变背景和清晰文字色
+    function buildGradientCss(isRed, t) {
+      const p = clamp(t, 0, 1);
+      const isLight = currentTheme === 'light';
+      const alpha = (isLight ? (0.11 + 0.35 * Math.pow(p, 0.85)) : (0.14 + 0.38 * Math.pow(p, 0.85))).toFixed(2);
+      if (isRed) {
+        const tc = p >= 0.32 ? (isLight ? '#7f1d1d' : '#fecaca') : (isLight ? '#991b1b' : '#fca5a5');
+        const fw = p >= 0.32 ? 'font-weight:700;' : 'font-weight:600;';
+        return `background:rgba(239,68,68,${alpha});color:${tc};${fw}`;
+      }
+      const tc = p >= 0.32 ? (isLight ? '#14532d' : '#bbf7d0') : (isLight ? '#166534' : '#86efac');
+      const fw = p >= 0.32 ? 'font-weight:700;' : 'font-weight:600;';
+      return `background:rgba(34,197,94,${alpha});color:${tc};${fw}`;
+    }
+
+    function fmtThVal(val, isPct) {
+      if (!isNum(val)) return '--';
+      const n = Number(val);
+      return isPct ? `${Number.isInteger(n) ? n : n.toFixed(1)}%` : String(Number.isInteger(n) ? n : n.toFixed(2));
+    }
+
+    // 识别原表第2/4行占位阈值与实际数据量级明显冲突的列（如回撤负值配30%/70%，MACD小数配30/70）
+    function getThresholdMismatchMsg(colKey) {
+      const th = thresholds[colKey];
+      const st = colStats[colKey];
+      if (!th || !st || !st.count || th.high === null || th.low === null) return '';
+      if (th.high > 0 && th.low > 0 && st.allNonPositive) {
+        return `原表阈值 ${fmtThVal(th.low, th.is_pct)}/${fmtThVal(th.high, th.is_pct)} 与负值量级不匹配（留白）`;
+      }
+      if (th.low >= 10 && st.min > -10 && st.max < 10) {
+        return `原表阈值 ${fmtThVal(th.low, th.is_pct)}/${fmtThVal(th.high, th.is_pct)} 与当前数据范围不匹配（留白）`;
+      }
+      return '';
+    }
+
+    // 动态读取第2/4行阈值计算单元格渐变底色（中间区间严格留白）
+    function evalThresholdStyle(colKey, rawVal) {
+      const th = thresholds[colKey];
+      if (!th || !isNum(rawVal)) return { style: '', colored: false, tipNote: '' };
+
+      const n = Number(rawVal);
+      const reverse = Boolean(th.reverse);
+      const st = colStats[colKey] || { min: n, max: n, minPos: n > 0 ? n : 0 };
+
+      // 股息率为 0（如债券/ETF未填股息率）时保持留白，不误标深红
+      if (reverse && n === 0) {
+        return { style: '', colored: false, tipNote: '无股息率数据（留白）' };
+      }
+
+      const mismatch = getThresholdMismatchMsg(colKey);
+      if (mismatch) {
+        return { style: '', colored: false, tipNote: mismatch };
+      }
+
+      const hasH = isNum(th.high);
+      const hasL = isNum(th.low);
+      if (!hasH && !hasL) return { style: '', colored: false, tipNote: '' };
+
+      const h = hasH ? Number(th.high) : null;
+      const l = hasL ? Number(th.low) : null;
+
+      // 单侧阈值
+      if (hasH && !hasL) {
+        if (n > h) {
+          const span = Math.max(st.max - h, Math.abs(h) * 0.25, 0.5);
+          return { style: buildGradientCss(!reverse, (n - h) / span), colored: true, tipNote: '' };
+        }
+        return { style: '', colored: false, tipNote: '' };
+      }
+      if (!hasH && hasL) {
+        if (n <= l) {
+          const baseMin = reverse ? st.minPos : st.min;
+          const span = Math.max(l - baseMin, Math.abs(l) * 0.25, 0.5);
+          return { style: buildGradientCss(reverse, (l - n) / span), colored: true, tipNote: '' };
+        }
+        return { style: '', colored: false, tipNote: '' };
+      }
+
+      // 两侧阈值相同（如 周_trix: 0 / 0）
+      if (h === l) {
+        if (n > h) {
+          const span = Math.max(st.max - h, 0.5);
+          return { style: buildGradientCss(!reverse, (n - h) / span), colored: true, tipNote: '' };
+        }
+        if (n < l) {
+          const baseMin = reverse ? st.minPos : st.min;
+          const span = Math.max(l - baseMin, 0.5);
+          return { style: buildGradientCss(reverse, (l - n) / span), colored: true, tipNote: '' };
+        }
+        return { style: '', colored: false, tipNote: '' };
+      }
+
+      // 反向指标（股息率ttm）：兼容 4%/3% 或 3%/4%，均为越大越绿、越小越红、中间留白
+      if (reverse) {
+        const greenBound = Math.max(h, l);
+        const redBound = Math.min(h, l);
+        if (n > greenBound) {
+          const span = Math.max(st.max - greenBound, 2.0);
+          return { style: buildGradientCss(false, (n - greenBound) / span), colored: true, tipNote: '' };
+        }
+        if (n <= redBound) {
+          const span = Math.max(redBound - st.minPos, 1.5);
+          return { style: buildGradientCss(true, (redBound - n) / span), colored: true, tipNote: '' };
+        }
+        return { style: '', colored: false, tipNote: '' };
+      }
+
+      // 常规指标：> 第2行 红渐变；<= 第4行 绿渐变；中间严格留白
+      const hi = Math.max(h, l);
+      const lo = Math.min(h, l);
+      const isScale0to100 = (hi >= 40 && hi <= 100 && lo >= 0 && lo <= 60);
+
+      if (n > hi) {
+        const span = isScale0to100 ? Math.max(100 - hi, 1) : Math.max(st.max - hi, Math.abs(hi) * 0.25, 0.5);
+        return { style: buildGradientCss(true, (n - hi) / span), colored: true, tipNote: '' };
+      }
+      if (n <= lo) {
+        const span = isScale0to100 ? Math.max(lo, 1) : Math.max(lo - st.min, Math.abs(lo) * 0.25, 0.5);
+        return { style: buildGradientCss(false, (lo - n) / span), colored: true, tipNote: '' };
+      }
+      return { style: '', colored: false, tipNote: '' };
+    }
+
+    function describeRule(colKey) {
+      const th = thresholds[colKey];
+      if (!th) return '';
+      const mismatch = getThresholdMismatchMsg(colKey);
+      if (mismatch) return mismatch;
+      const isPct = Boolean(th.is_pct);
+      const h = isNum(th.high) ? fmtThVal(th.high, isPct) : null;
+      const l = isNum(th.low) ? fmtThVal(th.low, isPct) : null;
+      if (th.reverse) {
+        const hi = isNum(th.high) && isNum(th.low) ? fmtThVal(Math.max(th.high, th.low), isPct) : h;
+        const lo = isNum(th.high) && isNum(th.low) ? fmtThVal(Math.min(th.high, th.low), isPct) : l;
+        return `股息率反向阈值：>${hi} 绿 / ≤${lo} 红（0值与中间留白）`;
+      }
+      if (h !== null && l !== null && th.high === th.low) {
+        return `阈值：>${h} 红 / <${l} 绿（=${h} 留白）`;
+      }
+      const parts = [];
+      if (h !== null) parts.push(`>${h} 红`);
+      if (l !== null) parts.push(`≤${l} 绿`);
+      return `阈值：${parts.join(' / ')}（中间留白）`;
+    }
+
+    function describeNotes(colKey) {
+      const parts = [];
+      if (notesHigh[colKey]) parts.push(`${noteLabels.high}备注：${notesHigh[colKey]}`);
+      if (notesLow[colKey]) parts.push(`${noteLabels.low}备注：${notesLow[colKey]}`);
+      return parts.join(' · ');
+    }
+
+    function buildHeaderTip(col) {
+      const label = col.full || col.label.replace(/<br\s*\/?>/gi, '');
+      const grp = col.groupLabel ? `${col.groupLabel} · ` : '';
+      const rule = describeRule(col.key);
+      const noteStr = describeNotes(col.key);
+      return [grp + label, rule, noteStr].filter(Boolean).join(' ｜ ');
+    }
+
+    function formatExactTip(stock, col) {
+      const label = col.full || col.label.replace(/<br\s*\/?>/gi, '');
+      const grp = col.groupLabel ? `${col.groupLabel} · ` : '';
+      const v = stock[col.key];
+      let valStr = '--';
+      if (col.key === 'valuation') {
+        valStr = (stock.valuation || '--') + (stock.is_holding_overvalued ? '（持仓高估预警）' : '');
+      } else if (col.key === 'is_holding') {
+        valStr = stock.is_holding ? '持仓中' : '未持仓';
+      } else if (isNum(v)) {
+        const n = Number(v);
+        if (col.type === 'price') valStr = n.toFixed(n >= 100 ? 2 : 3);
+        else if (col.type === 'num2' || col.type === 'num3') valStr = n.toFixed(3);
+        else if (col.type.startsWith('yield')) valStr = n === 0 ? '--' : `${n.toFixed(2)}%`;
+        else if (col.type.startsWith('signed_pct') || col.type === 'sma_arrow') valStr = `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+        else if (col.type.startsWith('pct')) valStr = `${n.toFixed(2)}%`;
+        else valStr = n.toFixed(2);
+      }
+      const rule = describeRule(col.key);
+      const noteStr = describeNotes(col.key);
+      return [`${stock.name} (${stock.code})`, `${grp}${label}：${valStr}`, rule, noteStr].filter(Boolean).join(' ｜ ');
+    }
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeToggle').textContent = theme === 'light' ? '🌙 深色背景' : '☀️ 浅色背景';
+      try { localStorage.setItem('mb_theme', theme); } catch (_) {}
+      if (allStocks.length) renderBlocks();
+    }
+
+    function applyColorScheme(scheme) {
+      colorScheme = scheme;
+      const root = document.documentElement.style;
+      if (scheme === 'us') {
+        root.setProperty('--up', '#16a34a');
+        root.setProperty('--down', '#dc2626');
+        document.getElementById('schemeToggle').textContent = '配色：绿涨红跌';
+      } else {
+        root.setProperty('--up', '#ef4444');
+        root.setProperty('--down', '#22c55e');
+        document.getElementById('schemeToggle').textContent = '配色：红涨绿跌';
+      }
+      try { localStorage.setItem('mb_color_scheme', scheme); } catch (_) {}
+    }
+
+    function syncContainerWidth() {
+      const c = document.getElementById('pageContainer');
+      c.classList.toggle('fluid', activeView === 'panorama' || activeView === 'daily');
+    }
+
+    function renderViewTabs() {
+      const wrap = document.getElementById('viewTabs');
+      wrap.innerHTML = VIEWS.map(v =>
+        `<button type="button" class="view-tab ${v.id === activeView ? 'active' : ''}" data-view="${v.id}">${v.label}</button>`
+      ).join('');
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeView = btn.dataset.view;
+          try { localStorage.setItem('mb_view', activeView); } catch (_) {}
+          syncContainerWidth();
+          renderViewTabs();
+          renderBlocks();
+        });
+      });
+    }
+
+    function syncZoomButtons() {
+      document.querySelectorAll('.zoom-btn').forEach(btn => {
+        const z = btn.dataset.zoom;
+        const active = (zoomMode === 'auto' && z === 'auto') || (zoomMode === 'manual' && Number(z) === zoomValue);
+        btn.classList.toggle('active', active);
+      });
+    }
+
+    function updateZoomBadge(scale) {
+      const pct = Math.round(scale * 100);
+      const badge = document.getElementById('zoomBadge');
+      badge.textContent = zoomMode === 'auto' ? `自适应 ${pct}%` : `固定 ${pct}%`;
+      const slider = document.getElementById('zoomSlider');
+      if (zoomMode === 'auto') {
+        slider.value = Math.min(125, Math.max(40, Math.round(pct / 5) * 5));
+      } else {
+        slider.value = zoomValue;
+      }
+    }
+
+    function applyZoom() {
+      syncZoomButtons();
+      const supportsZoom = Boolean(window.CSS && CSS.supports && CSS.supports('zoom', '0.5'));
+      const wraps = document.querySelectorAll('.group-block:not(.collapsed) .table-wrap');
+      if (!wraps.length) return;
+
+      const useMaxContent = (activeView === 'panorama' || activeView === 'daily');
+      let lastScale = 1;
+
+      wraps.forEach(wrap => {
+        const table = wrap.querySelector('table');
+        const stage = wrap.querySelector('.table-scale-inner');
+        if (!table || !stage) return;
+
+        stage.style.zoom = '';
+        stage.style.transform = '';
+        stage.style.width = '';
+        stage.style.height = '';
+        wrap.style.overflowX = 'auto';
+        table.style.width = useMaxContent ? 'max-content' : '100%';
+
+        const rectW = wrap.getBoundingClientRect().width;
+        const availW = Math.max(0, Math.floor(rectW || wrap.clientWidth) - 2);
+        const natW = table.scrollWidth;
+        const natH = table.offsetHeight;
+
+        let scale = 1;
+        if (zoomMode === 'auto') {
+          if (availW > 100 && natW > availW) {
+            scale = Math.max(0.35, Math.min(1, availW / natW));
+          } else {
+            scale = 1;
+            table.style.width = '100%';
+          }
+        } else {
+          scale = Math.max(0.4, Math.min(1.25, zoomValue / 100));
+          if (scale >= 1 && natW * scale < availW) {
+            table.style.width = '100%';
+          }
+        }
+
+        lastScale = scale;
+        if (Math.abs(scale - 1) < 0.004) return;
+
+        if (supportsZoom) {
+          stage.style.zoom = scale.toFixed(4);
+          if (zoomMode === 'auto') wrap.style.overflowX = 'hidden';
+        } else {
+          stage.style.transformOrigin = 'top left';
+          stage.style.transform = `scale(${scale.toFixed(4)})`;
+          stage.style.width = `${natW}px`;
+          stage.style.height = `${Math.ceil(natH * scale)}px`;
+          if (zoomMode === 'auto') wrap.style.overflowX = 'hidden';
+        }
+      });
+
+      updateZoomBadge(lastScale);
+    }
+
+    function formatCell(stock, col) {
+      const v = stock[col.key];
+      const clsList = [];
+      let style = '';
+      if (col.sep) clsList.push('col-sep');
+      if (col.align) style += `text-align:${col.align};`;
+
+      if (col.type === 'valuation' || col.type === 'valuation_mini') {
+        const val = stock.valuation || '--';
+        const r = valuationRank(stock);
+        const cls = r === 3 ? 'b-high' : (r === 1 ? 'b-low' : 'b-norm');
+        if (col.type === 'valuation_mini') {
+          const shortTxt = r === 3 ? '高估' : (r === 1 ? '低估' : '正常');
+          const warn = stock.is_holding_overvalued ? '<span class="badge mini b-hold" title="持仓高估预警">⚠</span>' : '';
+          return { html: `<span class="badge mini ${cls}">${shortTxt}</span>${warn}`, cls: clsList.join(' '), style };
+        }
+        const holdBadge = stock.is_holding_overvalued ? '<span class="badge b-hold">持仓高估</span>' : '';
+        return { html: `<span class="badge ${cls}">${esc(val)}</span>${holdBadge}`, cls: clsList.join(' '), style };
+      }
+
+      if (col.type === 'holding' || col.type === 'holding_mini') {
+        if (col.type === 'holding_mini') {
+          return {
+            html: stock.is_holding ? '<span class="badge mini b-holding">持</span>' : '<span class="muted">·</span>',
+            cls: [...clsList, 'cell-center'].join(' '),
+            style
+          };
+        }
+        return {
+          html: stock.is_holding ? '<span class="badge b-holding">持仓</span>' : '<span class="muted">--</span>',
+          cls: clsList.join(' '),
+          style
+        };
+      }
+
+      if (!isNum(v)) return { html: '<span class="muted">--</span>', cls: clsList.join(' '), style };
+      const n = Number(v);
+
+      if (col.type === 'sma_arrow') {
+        clsList.push('cell-center');
+        if (n > 0) return { html: '<span class="sma-arrow up">▲</span>', cls: clsList.join(' '), style };
+        if (n < 0) return { html: '<span class="sma-arrow down">▼</span>', cls: clsList.join(' '), style };
+        return { html: '<span class="muted">–</span>', cls: clsList.join(' '), style };
+      }
+
+      // 动态应用第2/4行阈值渐变（仅当该列在原表中有阈值配置时生效）
+      const thRes = evalThresholdStyle(col.key, n);
+      if (thRes.style) style += thRes.style;
+
+      if (col.type === 'price') return { html: n.toFixed(n >= 100 ? 2 : 3), cls: clsList.join(' '), style };
+      if (col.type === 'num3') return { html: n.toFixed(3), cls: clsList.join(' '), style };
+      if (col.type === 'num2') return { html: n.toFixed(2), cls: clsList.join(' '), style };
+
+      if (col.type === 'yield' || col.type === 'yield_1') {
+        if (n === 0) return { html: '<span class="muted">--</span>', cls: clsList.join(' '), style };
+        return { html: `${n.toFixed(col.type === 'yield_1' ? 1 : 2)}%`, cls: clsList.join(' '), style };
+      }
+
+      if (col.type === 'signed_pct' || col.type === 'signed_pct_1') {
+        if (!thRes.colored) {
+          clsList.push(n > 0 ? 'up' : (n < 0 ? 'down' : 'muted'));
+        }
+        const dig = col.type === 'signed_pct_1' ? 1 : 2;
+        return { html: `${n > 0 ? '+' : ''}${n.toFixed(dig)}%`, cls: clsList.join(' '), style };
+      }
+
+      if (col.type === 'num_th') return { html: n.toFixed(2), cls: clsList.join(' '), style };
+      if (col.type === 'num_th0') return { html: n.toFixed(0), cls: clsList.join(' '), style };
+      if (col.type === 'pct_th') return { html: `${n.toFixed(1)}%`, cls: clsList.join(' '), style };
+      if (col.type === 'pct_th0') return { html: `${n.toFixed(0)}%`, cls: clsList.join(' '), style };
+
+      return { html: String(v), cls: clsList.join(' '), style };
+    }
+
+    function renderNoteRowHtml(cols, kind) {
+      const isHigh = kind === 'high';
+      const dict = isHigh ? notesHigh : notesLow;
+      const lbl = isHigh ? noteLabels.high : noteLabels.low;
+      const rowCls = isHigh ? 'note-row note-high-row' : 'note-row note-low-row';
+      const cells = cols.map(c => {
+        const txt = dict[c.key] || '';
+        const cls = [c.sep ? 'col-sep' : '', txt ? 'has-note' : ''].filter(Boolean).join(' ');
+        const tip = txt ? `${lbl}备注（${c.full || c.short || c.label}）：${txt}` : '';
+        return `<th class="${cls}" ${tip ? `title="${esc(tip)}" data-tip="${esc(tip)}"` : ''}>${esc(txt)}</th>`;
+      }).join('');
+      return `<tr class="${rowCls}"><th class="sticky-col note-lbl">${esc(lbl)}</th>${cells}</tr>`;
+    }
+
+    function sortList(list) {
+      return [...list].sort((a, b) => {
+        if (sortKey === 'valuation') {
+          const ra = valuationRank(a);
+          const rb = valuationRank(b);
+          if (ra !== rb) return sortAsc ? ra - rb : rb - ra;
+          const hoa = a.is_holding_overvalued ? 1 : 0;
+          const hob = b.is_holding_overvalued ? 1 : 0;
+          if (hoa !== hob) return hob - hoa;
+          const ha = a.is_holding ? 1 : 0;
+          const hb = b.is_holding ? 1 : 0;
+          if (ha !== hb) return hb - ha;
+          const pa = isNum(a.d_52w_pct) ? Number(a.d_52w_pct) : -Infinity;
+          const pb = isNum(b.d_52w_pct) ? Number(b.d_52w_pct) : -Infinity;
+          return pb - pa;
+        }
+        if (sortKey === 'is_holding') {
+          const ha = a.is_holding ? 1 : 0;
+          const hb = b.is_holding ? 1 : 0;
+          if (ha !== hb) return sortAsc ? ha - hb : hb - ha;
+          const ra = valuationRank(a);
+          const rb = valuationRank(b);
+          if (ra !== rb) return rb - ra;
+          const pa = isNum(a.d_52w_pct) ? Number(a.d_52w_pct) : -Infinity;
+          const pb = isNum(b.d_52w_pct) ? Number(b.d_52w_pct) : -Infinity;
+          return pb - pa;
+        }
+        const na = !isNum(a[sortKey]);
+        const nb = !isNum(b[sortKey]);
+        if (na && nb) return 0;
+        if (na) return 1;
+        if (nb) return -1;
+        return sortAsc ? Number(a[sortKey]) - Number(b[sortKey]) : Number(b[sortKey]) - Number(a[sortKey]);
+      });
+    }
+
+    function renderBlocks() {
+      const viewObj = VIEWS.find(v => v.id === activeView) || VIEWS[0];
+      const isPano = Boolean(viewObj.isPanorama);
+      const cols = isPano ? PANO_COLS : [...BASE_COLS, ...viewObj.cols];
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const filtered = allStocks.filter(s => {
+        if (filterHolding && !s.is_holding) return false;
+        if (filterLow && !s.is_undervalued) return false;
+        if (filterHigh && !s.is_overvalued) return false;
+        if (filterHoldOver && !s.is_holding_overvalued) return false;
+        if (q) {
+          const hay = `${s.name || ''} ${s.code || ''} ${s.industry || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const filteredHoldCnt = filtered.filter(x => x.is_holding).length;
+      document.getElementById('rowCount').textContent = `当前显示 ${filtered.length} / ${allStocks.length} 只（含持仓 ${filteredHoldCnt} 只）`;
+
+      const container = document.getElementById('blocksContainer');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="empty-box">没有符合筛选条件的标的</div>';
+        return;
+      }
+
+      const groupOrder = [...new Set(allStocks.map(x => x.group || '未分组'))];
+      const blocksHtml = groupOrder.map(groupName => {
+        const groupItems = filtered.filter(s => (s.group || '未分组') === groupName);
+        if (!groupItems.length) return '';
+
+        const sorted = sortList(groupItems);
+        const cntHolding = sorted.filter(x => x.is_holding).length;
+        const cntHigh = sorted.filter(x => valuationRank(x) === 3).length;
+        const cntNorm = sorted.filter(x => valuationRank(x) === 2).length;
+        const cntLow = sorted.filter(x => valuationRank(x) === 1).length;
+        const isCollapsed = collapsedGroups.has(groupName);
+
+        const hasHighNotes = cols.some(c => notesHigh[c.key]);
+        const hasLowNotes = cols.some(c => notesLow[c.key]);
+
+        let theadHtml = '';
+        if (isPano) {
+          const superCells = PANO_GROUPS.map(g =>
+            `<th colspan="${g.count}" class="super-hdr col-sep ${g.cls}">${g.label}</th>`
+          ).join('');
+          const highNoteRow = hasHighNotes ? renderNoteRowHtml(cols, 'high') : '';
+          const lowNoteRow = hasLowNotes ? renderNoteRowHtml(cols, 'low') : '';
+          const colCells = cols.map(c => {
+            const isActive = sortKey === c.key;
+            const arrow = isActive ? (sortAsc ? '↑' : '↓') : '';
+            const cls = [
+              'col-wrap',
+              c.narrow ? 'col-narrow' : '',
+              c.sep ? 'col-sep' : '',
+              isActive ? 'sort-active' : ''
+            ].filter(Boolean).join(' ');
+            const hTip = buildHeaderTip(c);
+            return `<th data-key="${c.key}" class="${cls}" title="${esc(hTip)}" data-tip="${esc(hTip)}">${c.label}${arrow}</th>`;
+          }).join('');
+          theadHtml = `
+            <tr class="super-row"><th class="sticky-col super-base" style="font-size:10.5px;color:var(--muted)">分组 / 备注</th>${superCells}</tr>
+            ${highNoteRow}
+            ${lowNoteRow}
+            <tr><th class="sticky-col">标的</th>${colCells}</tr>`;
+        } else {
+          const highNoteRow = hasHighNotes ? renderNoteRowHtml(cols, 'high') : '';
+          const lowNoteRow = hasLowNotes ? renderNoteRowHtml(cols, 'low') : '';
+          const hdrCells = cols.map(c => {
+            const isActive = sortKey === c.key;
+            const arrow = isActive ? (sortAsc ? ' ↑' : ' ↓') : ' ⇅';
+            const align = c.align ? `style="text-align:${c.align}"` : '';
+            const hTip = buildHeaderTip(c);
+            return `<th data-key="${c.key}" class="${isActive ? 'sort-active' : ''}" ${align} title="${esc(hTip)}" data-tip="${esc(hTip)}">${esc(c.label)}${arrow}</th>`;
+          }).join('');
+          theadHtml = `${highNoteRow}${lowNoteRow}<tr><th class="sticky-col">标的</th>${hdrCells}</tr>`;
+        }
+
+        const tbodyHtml = sorted.map((s, idx) => {
+          const curRank = valuationRank(s);
+          const prevRank = idx > 0 ? valuationRank(sorted[idx - 1]) : null;
+          const nextRank = idx < sorted.length - 1 ? valuationRank(sorted[idx + 1]) : null;
+
+          const roundCls = `${curRank !== prevRank ? ' band-top' : ''}${curRank !== nextRank ? ' band-bottom' : ''}`;
+          const indHtml = s.industry ? `<span class="ind-tag">${esc(s.industry)}</span>` : '';
+          const cells = cols.map(c => {
+            const res = formatCell(s, c);
+            const tip = formatExactTip(s, c);
+            return `<td class="${res.cls}" ${res.style ? `style="${res.style}"` : ''} title="${esc(tip)}" data-tip="${esc(tip)}">${res.html}</td>`;
+          }).join('');
+
+          return `<tr>
+            <td class="sticky-col">
+              <div class="band-pill ${bandClass(curRank)}${roundCls}" title="${esc(s.name)} (${esc(s.code)})">
+                <span class="stock-name">${esc(s.name)}</span>
+                <span class="stock-code">${esc(s.code)}</span>
+                ${indHtml}
+              </div>
+            </td>
+            ${cells}
+          </tr>`;
+        }).join('');
+
+        return `
+          <section class="group-block ${isCollapsed ? 'collapsed' : ''}" data-group="${esc(groupName)}">
+            <div class="block-header">
+              <div class="block-title-wrap">
+                <span class="block-dot"></span>
+                <span class="block-title">${esc(groupName)}</span>
+                <span class="block-count">${sorted.length} 只</span>
+              </div>
+              <div class="block-stats">
+                <span class="stat-holding">持仓 ${cntHolding}</span>
+                <span class="stat-high">高估 ${cntHigh}</span>
+                <span class="stat-norm">正常 ${cntNorm}</span>
+                <span class="stat-low">低估 ${cntLow}</span>
+                <span class="collapse-icon">${isCollapsed ? '▶ 展开' : '▼ 收起'}</span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <div class="table-scale-inner">
+                <table class="${isPano ? 'pano-table' : ''}">
+                  <thead>${theadHtml}</thead>
+                  <tbody>${tbodyHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          </section>`;
+      }).join('');
+
+      container.innerHTML = blocksHtml;
+
+      container.querySelectorAll('.block-header').forEach(hd => {
+        hd.addEventListener('click', () => {
+          const sec = hd.closest('.group-block');
+          const g = sec.dataset.group;
+          if (collapsedGroups.has(g)) collapsedGroups.delete(g);
+          else collapsedGroups.add(g);
+          renderBlocks();
+        });
+      });
+
+      container.querySelectorAll('th[data-key]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.key;
+          sortAsc = (sortKey === key) ? !sortAsc : false;
+          sortKey = key;
+          renderBlocks();
+        });
+      });
+
+      requestAnimationFrame(applyZoom);
     }
 
     async function init() {
@@ -144,89 +1239,139 @@
       const data = await res.json();
 
       allStocks = Array.isArray(data.stocks) ? data.stocks : [];
-      document.getElementById('updatedAt').textContent = '更新时间：' + (data.updated_at || '--');
-
-      const yields = allStocks.map(x => x.div_yield).filter(isNum).map(Number);
-      const avg = yields.length ? yields.reduce((s, v) => s + v, 0) / yields.length : null;
-      const bond = isNum(data.bond_10y) ? Number(data.bond_10y) : null;
-
-      document.getElementById('avgYield').textContent = avg !== null ? avg.toFixed(2) + '%' : '--';
-      document.getElementById('bond10y').textContent = bond !== null ? bond.toFixed(2) + '%' : '--';
-      if (avg !== null && bond !== null) {
-        const diff = avg - bond;
-        document.getElementById('spread').textContent = (diff > 0 ? '+' : '') + diff.toFixed(2) + '%';
-      } else {
-        document.getElementById('spread').textContent = '--';
+      thresholds = (data.thresholds && typeof data.thresholds === 'object') ? data.thresholds : {};
+      notesHigh = (data.notes_high && typeof data.notes_high === 'object') ? data.notes_high : {};
+      notesLow = (data.notes_low && typeof data.notes_low === 'object') ? data.notes_low : {};
+      if (data.note_labels && typeof data.note_labels === 'object') {
+        noteLabels = {
+          high: data.note_labels.high || '高估',
+          low: data.note_labels.low || '低估'
+        };
       }
-      document.getElementById('count').textContent = allStocks.length + ' 只';
+      buildColStats();
 
-      updateSortHeaders();
-      render();
+      document.getElementById('closeTime').textContent = data.close_time ? data.close_time : '行情时间：--';
+      document.getElementById('updatedAt').textContent = '导出更新：' + (data.updated_at || '--');
+
+      const sum = data.summary || {};
+      document.getElementById('kpiTotal').textContent = (sum.total ?? allStocks.length) + ' 只';
+      document.getElementById('kpiHolding').textContent = (sum.holding ?? allStocks.filter(x => x.is_holding).length) + ' 只';
+      document.getElementById('kpiLow').textContent = (sum.undervalued ?? allStocks.filter(x => x.is_undervalued).length) + ' 只';
+      document.getElementById('kpiHigh').textContent = (sum.overvalued ?? allStocks.filter(x => x.is_overvalued).length) + ' 只';
+      document.getElementById('kpiHold').textContent = (sum.holding_overvalued ?? allStocks.filter(x => x.is_holding_overvalued).length) + ' 只';
+
+      syncContainerWidth();
+      renderViewTabs();
+      renderBlocks();
     }
 
-    function render() {
-      const q = document.getElementById('search').value.trim().toLowerCase();
-      const filtered = allStocks
-        .filter(s => `${s.name || ''} ${s.code || ''} ${s.industry || ''}`.toLowerCase().includes(q))
-        .sort((a, b) => {
-          const na = !isNum(a[sortKey]);
-          const nb = !isNum(b[sortKey]);
-          if (na && nb) return 0;
-          if (na) return 1;
-          if (nb) return -1;
-          return sortAsc ? Number(a[sortKey]) - Number(b[sortKey]) : Number(b[sortKey]) - Number(a[sortKey]);
-        });
+    document.getElementById('btnHolding').addEventListener('click', e => {
+      filterHolding = !filterHolding;
+      e.target.classList.toggle('active-holding', filterHolding);
+      renderBlocks();
+    });
+    document.getElementById('btnLow').addEventListener('click', e => {
+      filterLow = !filterLow;
+      e.target.classList.toggle('active-low', filterLow);
+      renderBlocks();
+    });
+    document.getElementById('btnHigh').addEventListener('click', e => {
+      filterHigh = !filterHigh;
+      e.target.classList.toggle('active-high', filterHigh);
+      renderBlocks();
+    });
+    document.getElementById('btnHold').addEventListener('click', e => {
+      filterHoldOver = !filterHoldOver;
+      e.target.classList.toggle('active-hold', filterHoldOver);
+      renderBlocks();
+    });
+    document.getElementById('searchInput').addEventListener('input', renderBlocks);
 
-      const tbody = document.getElementById('tbody');
-      if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">没有匹配的标的</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = filtered.map((s, i) => {
-        const chgValid = isNum(s.chg_pct);
-        const chgNum = chgValid ? Number(s.chg_pct) : 0;
-        const chgClass = chgValid ? (chgNum > 0 ? 'up' : (chgNum < 0 ? 'down' : '')) : '';
-        const chgText = chgValid ? `${chgNum > 0 ? '+' : ''}${chgNum.toFixed(2)}%` : '--';
-
-        const yValid = isNum(s.div_yield);
-        const yNum = yValid ? Number(s.div_yield) : 0;
-        const yText = yValid ? `${yNum.toFixed(2)}%` : '--';
-
-        const showMedal = (sortKey === 'div_yield' && !sortAsc && yValid);
-        const rank = showMedal
-          ? (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1))
-          : (i + 1);
-
-        return `
-          <tr>
-            <td>${rank}</td>
-            <td><strong>${esc(s.name)}</strong><span class="code">${esc(s.code)}</span></td>
-            <td><span class="tag">${esc(s.industry || '--')}</span></td>
-            <td>${isNum(s.price) ? '¥' + Number(s.price).toFixed(2) : '--'}</td>
-            <td class="${chgClass}">${chgText}</td>
-            <td class="${yValid && yNum >= 5 ? 'yield-high' : ''}">${yText}</td>
-            <td>${isNum(s.pe) ? Number(s.pe).toFixed(1) : '--'}</td>
-            <td>${isNum(s.pb) ? Number(s.pb).toFixed(2) : '--'}</td>
-          </tr>`;
-      }).join('');
-    }
-
-    document.querySelectorAll('th[data-key]').forEach(th => {
-      th.addEventListener('click', () => {
-        const key = th.dataset.key;
-        sortAsc = (sortKey === key) ? !sortAsc : false;
-        sortKey = key;
-        updateSortHeaders();
-        render();
+    document.querySelectorAll('.zoom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const z = btn.dataset.zoom;
+        if (z === 'auto') {
+          zoomMode = 'auto';
+        } else {
+          zoomMode = 'manual';
+          zoomValue = Number(z);
+        }
+        try {
+          localStorage.setItem('mb_zoom_mode', zoomMode);
+          localStorage.setItem('mb_zoom_val', String(zoomValue));
+        } catch (_) {}
+        applyZoom();
       });
     });
-    document.getElementById('search').addEventListener('input', render);
+
+    document.getElementById('zoomSlider').addEventListener('input', e => {
+      zoomMode = 'manual';
+      zoomValue = Number(e.target.value);
+      try {
+        localStorage.setItem('mb_zoom_mode', zoomMode);
+        localStorage.setItem('mb_zoom_val', String(zoomValue));
+      } catch (_) {}
+      applyZoom();
+    });
+
+    function stepZoom(delta) {
+      const cur = zoomMode === 'auto' ? Number(document.getElementById('zoomSlider').value) : zoomValue;
+      zoomMode = 'manual';
+      zoomValue = Math.max(40, Math.min(125, cur + delta));
+      try {
+        localStorage.setItem('mb_zoom_mode', zoomMode);
+        localStorage.setItem('mb_zoom_val', String(zoomValue));
+      } catch (_) {}
+      applyZoom();
+    }
+    document.getElementById('zoomMinus').addEventListener('click', () => stepZoom(-5));
+    document.getElementById('zoomPlus').addEventListener('click', () => stepZoom(5));
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (zoomMode === 'auto') applyZoom();
+      }, 100);
+    });
+
+    // 底部悬浮预览条（支持悬停数据格、表头及第6/7行备注格）
+    const hoverTip = document.getElementById('hoverTip');
+    const blocksEl = document.getElementById('blocksContainer');
+    blocksEl.addEventListener('mouseover', e => {
+      const cell = e.target.closest('[data-tip]');
+      if (!cell || !cell.dataset.tip) { hoverTip.classList.remove('show'); return; }
+      hoverTip.textContent = cell.dataset.tip;
+      hoverTip.classList.add('show');
+    });
+    blocksEl.addEventListener('mouseleave', () => {
+      hoverTip.classList.remove('show');
+    });
+
+    try {
+      const savedTheme = localStorage.getItem('mb_theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') applyTheme(savedTheme);
+      const savedScheme = localStorage.getItem('mb_color_scheme');
+      if (savedScheme === 'us' || savedScheme === 'cn') applyColorScheme(savedScheme);
+      const savedView = localStorage.getItem('mb_view');
+      if (savedView && VIEWS.some(v => v.id === savedView)) activeView = savedView;
+      const savedZM = localStorage.getItem('mb_zoom_mode');
+      if (savedZM === 'auto' || savedZM === 'manual') zoomMode = savedZM;
+      const savedZV = Number(localStorage.getItem('mb_zoom_val'));
+      if (savedZV >= 40 && savedZV <= 125) zoomValue = savedZV;
+    } catch (_) {}
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    });
+    document.getElementById('schemeToggle').addEventListener('click', () => {
+      applyColorScheme(colorScheme === 'cn' ? 'us' : 'cn');
+    });
 
     init().catch(err => {
       const el = document.getElementById('updatedAt');
       el.classList.add('error');
-      el.textContent = `加载失败（${err.message}）— 请确认从 Market-board 根目录启动本地服务或已部署到线上`;
+      el.textContent = `加载失败（${err.message}）— 请先运行 Python 导出 JSON 并启动本地服务`;
     });
   </script>
 </body>
