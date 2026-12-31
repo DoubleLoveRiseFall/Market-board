@@ -14,7 +14,7 @@
       --blue: #60a5fa; --sky: #38bdf8; --emerald: #34d399;
       --b-low-text: #86efac; --b-high-text: #fca5a5; --b-hold-text: #fcd34d;
       --b-holding-text: #7dd3fc; --b-holding-bg: rgba(56, 189, 248, 0.18); --b-holding-border: rgba(56, 189, 248, 0.5);
-      /* 备注行（第6/7行原样展示） */
+      /* 备注行（原表第5/6行原样展示） */
       --note-row-bg: #111827;
       --note-high-bg: rgba(239, 68, 68, 0.22); --note-high-text: #fecaca; --note-high-lbl: #fca5a5;
       --note-low-bg: rgba(34, 197, 94, 0.20); --note-low-text: #bbf7d0; --note-low-lbl: #86efac;
@@ -26,7 +26,9 @@
       --st-low-text: #86efac; --st-low-border: rgba(74, 222, 128, 0.48);
       --st-high-text: #fca5a5; --st-high-border: rgba(248, 113, 113, 0.48);
       --st-hold-text: #fcd34d; --st-hold-border: rgba(251, 191, 36, 0.52);
-      /* 估值色带三色（饱满实心底块 + 深色字） */
+      /* 行业筛选色 */
+      --ind-active-bg: #7c3aed; --ind-active-border: #6d28d9; --ind-cnt-bg: rgba(148, 163, 184, 0.18);
+      /* 估值色带三色 */
       --band-high: #ff7875;
       --band-norm: #ff9c40;
       --band-low: #00b86b;
@@ -55,6 +57,8 @@
       --st-low-text: #15803d; --st-low-border: #4ade80;
       --st-high-text: #b91c1c; --st-high-border: #f87171;
       --st-hold-text: #b45309; --st-hold-border: #fbbf24;
+      /* 行业筛选色 */
+      --ind-active-bg: #7c3aed; --ind-active-border: #5b21b6; --ind-cnt-bg: rgba(100, 116, 139, 0.14);
       --hover-bar-bg: rgba(15, 23, 42, 0.93); --hover-bar-text: #f8fafc; --hover-bar-border: #334155;
     }
 
@@ -106,13 +110,14 @@
     .card-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
     .card-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    /* 筛选 + 缩放工具栏 */
+    /* 筛选 + 行业 + 缩放工具栏 */
     .controls {
       background: var(--card); border: 1.5px solid var(--ctrl-border); border-radius: 10px;
       padding: 9px 12px; margin-bottom: 11px; box-shadow: var(--ctrl-shadow);
       display: flex; flex-direction: column; gap: 8px;
     }
     .ctrl-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .ctrl-row.industry-row,
     .ctrl-row.zoom-row { padding-top: 7px; border-top: 1px dashed var(--border); justify-content: space-between; }
     .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
@@ -147,6 +152,28 @@
     .status-btn.active-high { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
     .status-btn.active-hold { background: #d97706; border-color: #b45309; color: #ffffff; }
 
+    /* 行业跨板块筛选按钮 */
+    .row-label { font-size: 12.5px; font-weight: 700; color: var(--text); margin-right: 2px; white-space: nowrap; }
+    .ind-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--ctrl-btn-text);
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .ind-btn:hover { border-color: #7c3aed; color: #a78bfa; }
+    html[data-theme="light"] .ind-btn:hover { color: #6d28d9; }
+    .ind-btn .ind-cnt {
+      font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 999px;
+      background: var(--ind-cnt-bg); color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .ind-btn.active {
+      background: var(--ind-active-bg); border-color: var(--ind-active-border); color: #ffffff;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.32);
+    }
+    .ind-btn.active .ind-cnt { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+    .ind-btn.is-empty { border-style: dashed; opacity: 0.85; }
+    .ind-empty-hint { font-size: 11.5px; color: var(--muted); }
+
     .search-input {
       background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--text);
       padding: 5px 11px; border-radius: 7px; width: 205px; outline: none;
@@ -156,7 +183,6 @@
     .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
 
     /* 缩放控制条 */
-    .zoom-label { font-size: 12.5px; font-weight: 700; color: var(--text); margin-right: 2px; }
     .zoom-btn {
       background: var(--ctrl-btn-bg); border: 1.5px solid var(--ctrl-btn-border); color: var(--ctrl-btn-text);
       padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
@@ -220,7 +246,7 @@
     th[data-key] { cursor: pointer; }
     th[data-key]:hover, th.sort-active { color: var(--text); }
 
-    /* 原表第6/7行备注行 */
+    /* 原表第5/6行备注行 */
     tr.note-row th {
       background: var(--note-row-bg);
       padding: 2px 4px;
@@ -315,7 +341,11 @@
     .stock-name { font-weight: 700; color: var(--band-text); overflow: hidden; text-overflow: ellipsis; }
     .stock-code { font-size: 10.5px; color: var(--band-sub); font-weight: 600; flex-shrink: 0; }
     table.pano-table .stock-code { font-size: 9.5px; }
-    .ind-tag { background: var(--tag-bg); color: var(--tag-text); padding: 0 3px; border-radius: 3px; font-size: 9.5px; font-weight: 600; flex-shrink: 0; }
+    .ind-tag {
+      background: var(--tag-bg); color: var(--tag-text); padding: 0 4px; border-radius: 3px;
+      font-size: 9.5px; font-weight: 700; flex-shrink: 0; cursor: pointer;
+    }
+    .ind-tag:hover { background: rgba(15, 23, 42, 0.30); }
 
     /* 紧凑徽章 */
     .badge {
@@ -402,9 +432,15 @@
           <input type="text" class="search-input" id="searchInput" placeholder="搜索代码 / 名称 / 行业..." />
         </div>
       </div>
+      <div class="ctrl-row industry-row">
+        <div class="pill-group" id="industryBar">
+          <span class="row-label">行业筛选：</span>
+        </div>
+        <span class="zoom-hint">点击行业标签（或标的旁灰标），一键筛选不同小板块下的同行业代码</span>
+      </div>
       <div class="ctrl-row zoom-row">
         <div class="pill-group">
-          <span class="zoom-label">伸缩比例：</span>
+          <span class="row-label">伸缩比例：</span>
           <button type="button" class="zoom-btn active" data-zoom="auto">全景自适应</button>
           <button type="button" class="zoom-btn" data-zoom="50">50%</button>
           <button type="button" class="zoom-btn" data-zoom="70">70%</button>
@@ -417,14 +453,14 @@
           </div>
           <span class="zoom-badge" id="zoomBadge">自适应 --%</span>
         </div>
-        <span class="zoom-hint">悬停任意表头或格子，底部悬浮条显示完整指标名、精确值、第 2/4 行阈值及第 6/7 行备注</span>
+        <span class="zoom-hint">悬停任意表头或格子，底部悬浮条显示完整指标名、精确值、第 1/3 行阈值及第 5/6 行备注</span>
       </div>
     </div>
 
     <div class="blocks-container" id="blocksContainer"></div>
 
     <div class="legend">
-      <span>左侧色带：高估红 · 正常橙黄 · 低估翠绿 ｜ 指标底色：读原表第 2/4 行阈值（&gt; 第2行红渐变、≤ 第4行绿渐变、越极端越深、中间留白）；<strong>股息率TTM反向</strong>（&gt; 第2行绿渐变、≤ 第4行红渐变，0值留白）；表头上方两行原样显示第 6/7 行备注。</span>
+      <span>左侧色带：高估红 · 正常橙黄 · 低估翠绿 ｜ 指标底色：读原表第 1/3 行阈值（&gt; 第1行红渐变、≤ 第3行绿渐变、越极端越深、中间留白）；<strong>股息率TTM反向</strong>（&gt; 第1行绿渐变、≤ 第3行红渐变，0值留白）；表头上方两行原样显示第 5/6 行备注。</span>
       <span id="rowCount">显示 0 只</span>
     </div>
   </div>
@@ -433,6 +469,8 @@
 
   <script>
     const DATA_URL = '/data/01-china-a-shares-dividend.json';
+    const ALL_INDUSTRY = '__ALL__';
+    const EMPTY_INDUSTRY = '__EMPTY__';
 
     const BASE_COLS = [
       { key: 'valuation', label: '估值状态', full: '估值状态', type: 'valuation', align: 'left' },
@@ -588,6 +626,7 @@
     let colStats = {};
 
     let activeView = 'panorama';
+    let activeIndustry = ALL_INDUSTRY;
     let zoomMode = 'auto';
     let zoomValue = 70;
     let filterHolding = false;
@@ -627,7 +666,7 @@
       return 'band-norm';
     }
 
-    // 预计算每列极值范围，用于超过第2/4行阈值后的渐变深浅 & 占位阈值识别
+    // 预计算每列极值范围
     function buildColStats() {
       colStats = {};
       Object.keys(thresholds).forEach(k => {
@@ -647,7 +686,45 @@
       });
     }
 
-    // 根据渐变强度 t (0=刚过阈值, 1=最极端) 输出红/绿渐变背景和清晰文字色
+    // 渲染 G 列「行业」动态筛选条（跨小板块筛选同一行业）
+    function renderIndustryBar() {
+      const bar = document.getElementById('industryBar');
+      const countMap = new Map();
+      let emptyCnt = 0;
+      allStocks.forEach(s => {
+        const ind = String(s.industry || '').trim();
+        if (ind) countMap.set(ind, (countMap.get(ind) || 0) + 1);
+        else emptyCnt++;
+      });
+
+      const entries = [...countMap.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+      const labelHtml = '<span class="row-label">行业筛选：</span>';
+
+      if (!entries.length) {
+        bar.innerHTML = labelHtml + '<span class="ind-empty-hint">暂未检测到行业数据（请确认 Excel「行业」列已填写并重新导出 JSON）</span>';
+        return;
+      }
+
+      const allBtn = `<button type="button" class="ind-btn ${activeIndustry === ALL_INDUSTRY ? 'active' : ''}" data-ind="${ALL_INDUSTRY}">全部行业<span class="ind-cnt">${allStocks.length}</span></button>`;
+      const indBtns = entries.map(([name, cnt]) =>
+        `<button type="button" class="ind-btn ${activeIndustry === name ? 'active' : ''}" data-ind="${esc(name)}">${esc(name)}<span class="ind-cnt">${cnt}</span></button>`
+      ).join('');
+      const emptyBtn = emptyCnt > 0
+        ? `<button type="button" class="ind-btn is-empty ${activeIndustry === EMPTY_INDUSTRY ? 'active' : ''}" data-ind="${EMPTY_INDUSTRY}">未填行业<span class="ind-cnt">${emptyCnt}</span></button>`
+        : '';
+
+      bar.innerHTML = labelHtml + allBtn + indBtns + emptyBtn;
+      bar.querySelectorAll('button[data-ind]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = btn.dataset.ind;
+          // 再次点击当前已选行业即恢复为“全部行业”
+          activeIndustry = (picked !== ALL_INDUSTRY && activeIndustry === picked) ? ALL_INDUSTRY : picked;
+          renderIndustryBar();
+          renderBlocks();
+        });
+      });
+    }
+
     function buildGradientCss(isRed, t) {
       const p = clamp(t, 0, 1);
       const isLight = currentTheme === 'light';
@@ -668,7 +745,6 @@
       return isPct ? `${Number.isInteger(n) ? n : n.toFixed(1)}%` : String(Number.isInteger(n) ? n : n.toFixed(2));
     }
 
-    // 识别原表第2/4行占位阈值与实际数据量级明显冲突的列（如回撤负值配30%/70%，MACD小数配30/70）
     function getThresholdMismatchMsg(colKey) {
       const th = thresholds[colKey];
       const st = colStats[colKey];
@@ -682,7 +758,6 @@
       return '';
     }
 
-    // 动态读取第2/4行阈值计算单元格渐变底色（中间区间严格留白）
     function evalThresholdStyle(colKey, rawVal) {
       const th = thresholds[colKey];
       if (!th || !isNum(rawVal)) return { style: '', colored: false, tipNote: '' };
@@ -691,7 +766,6 @@
       const reverse = Boolean(th.reverse);
       const st = colStats[colKey] || { min: n, max: n, minPos: n > 0 ? n : 0 };
 
-      // 股息率为 0（如债券/ETF未填股息率）时保持留白，不误标深红
       if (reverse && n === 0) {
         return { style: '', colored: false, tipNote: '无股息率数据（留白）' };
       }
@@ -708,7 +782,6 @@
       const h = hasH ? Number(th.high) : null;
       const l = hasL ? Number(th.low) : null;
 
-      // 单侧阈值
       if (hasH && !hasL) {
         if (n > h) {
           const span = Math.max(st.max - h, Math.abs(h) * 0.25, 0.5);
@@ -725,7 +798,6 @@
         return { style: '', colored: false, tipNote: '' };
       }
 
-      // 两侧阈值相同（如 周_trix: 0 / 0）
       if (h === l) {
         if (n > h) {
           const span = Math.max(st.max - h, 0.5);
@@ -739,7 +811,6 @@
         return { style: '', colored: false, tipNote: '' };
       }
 
-      // 反向指标（股息率ttm）：兼容 4%/3% 或 3%/4%，均为越大越绿、越小越红、中间留白
       if (reverse) {
         const greenBound = Math.max(h, l);
         const redBound = Math.min(h, l);
@@ -754,7 +825,6 @@
         return { style: '', colored: false, tipNote: '' };
       }
 
-      // 常规指标：> 第2行 红渐变；<= 第4行 绿渐变；中间严格留白
       const hi = Math.max(h, l);
       const lo = Math.min(h, l);
       const isScale0to100 = (hi >= 40 && hi <= 100 && lo >= 0 && lo <= 60);
@@ -827,7 +897,8 @@
       }
       const rule = describeRule(col.key);
       const noteStr = describeNotes(col.key);
-      return [`${stock.name} (${stock.code})`, `${grp}${label}：${valStr}`, rule, noteStr].filter(Boolean).join(' ｜ ');
+      const indStr = stock.industry ? `[${stock.industry}] ` : '';
+      return [`${indStr}${stock.name} (${stock.code})`, `${grp}${label}：${valStr}`, rule, noteStr].filter(Boolean).join(' ｜ ');
     }
 
     function applyTheme(theme) {
@@ -998,7 +1069,6 @@
         return { html: '<span class="muted">–</span>', cls: clsList.join(' '), style };
       }
 
-      // 动态应用第2/4行阈值渐变（仅当该列在原表中有阈值配置时生效）
       const thRes = evalThresholdStyle(col.key, n);
       if (thRes.style) style += thRes.style;
 
@@ -1084,19 +1154,25 @@
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
 
       const filtered = allStocks.filter(s => {
+        const ind = String(s.industry || '').trim();
+        if (activeIndustry === EMPTY_INDUSTRY && ind !== '') return false;
+        if (activeIndustry !== ALL_INDUSTRY && activeIndustry !== EMPTY_INDUSTRY && ind !== activeIndustry) return false;
         if (filterHolding && !s.is_holding) return false;
         if (filterLow && !s.is_undervalued) return false;
         if (filterHigh && !s.is_overvalued) return false;
         if (filterHoldOver && !s.is_holding_overvalued) return false;
         if (q) {
-          const hay = `${s.name || ''} ${s.code || ''} ${s.industry || ''}`.toLowerCase();
+          const hay = `${s.name || ''} ${s.code || ''} ${ind}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
       const filteredHoldCnt = filtered.filter(x => x.is_holding).length;
-      document.getElementById('rowCount').textContent = `当前显示 ${filtered.length} / ${allStocks.length} 只（含持仓 ${filteredHoldCnt} 只）`;
+      const indLabel = activeIndustry === ALL_INDUSTRY
+        ? ''
+        : (activeIndustry === EMPTY_INDUSTRY ? '行业：未填 · ' : `行业：${activeIndustry} · `);
+      document.getElementById('rowCount').textContent = `当前显示 ${filtered.length} / ${allStocks.length} 只（${indLabel}含持仓 ${filteredHoldCnt} 只）`;
 
       const container = document.getElementById('blocksContainer');
       if (!filtered.length) {
@@ -1162,7 +1238,10 @@
           const nextRank = idx < sorted.length - 1 ? valuationRank(sorted[idx + 1]) : null;
 
           const roundCls = `${curRank !== prevRank ? ' band-top' : ''}${curRank !== nextRank ? ' band-bottom' : ''}`;
-          const indHtml = s.industry ? `<span class="ind-tag">${esc(s.industry)}</span>` : '';
+          const indVal = String(s.industry || '').trim();
+          const indHtml = indVal
+            ? `<span class="ind-tag" data-pick-ind="${esc(indVal)}" title="点击筛选「${esc(indVal)}」行业">${esc(indVal)}</span>`
+            : '';
           const cells = cols.map(c => {
             const res = formatCell(s, c);
             const tip = formatExactTip(s, c);
@@ -1261,6 +1340,7 @@
 
       syncContainerWidth();
       renderViewTabs();
+      renderIndustryBar();
       renderBlocks();
     }
 
@@ -1334,7 +1414,6 @@
       }, 100);
     });
 
-    // 底部悬浮预览条（支持悬停数据格、表头及第6/7行备注格）
     const hoverTip = document.getElementById('hoverTip');
     const blocksEl = document.getElementById('blocksContainer');
     blocksEl.addEventListener('mouseover', e => {
@@ -1345,6 +1424,15 @@
     });
     blocksEl.addEventListener('mouseleave', () => {
       hoverTip.classList.remove('show');
+    });
+    // 点击标的名称旁的行业小标签也可快捷切换跨板块行业筛选
+    blocksEl.addEventListener('click', e => {
+      const tag = e.target.closest('.ind-tag[data-pick-ind]');
+      if (!tag) return;
+      const picked = tag.dataset.pickInd;
+      activeIndustry = (activeIndustry === picked) ? ALL_INDUSTRY : picked;
+      renderIndustryBar();
+      renderBlocks();
     });
 
     try {
