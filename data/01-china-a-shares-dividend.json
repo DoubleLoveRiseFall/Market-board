@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 12:19",
+  "updated_at": "2027-01-01 16:51",
   "close_time": "收盘（北京时间 2026/12/31 15:00）",
   "thresholds": {
     "div_yield": {
@@ -890,7 +890,7 @@
       "is_overvalued": false,
       "is_holding": false,
       "is_holding_overvalued": false,
-      "industry": "黄金",
+      "industry": "欧美日宽基",
       "code": "SZ164824",
       "name": "印度LOF",
       "price": 1.307,
